@@ -510,12 +510,22 @@
             </div>
           </div>
 
-          <div class="mt-4 max-w-md mx-auto rounded-2xl p-4 bg-indigo-500/15 border border-indigo-400/35 text-left">
-            <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Link Server Discord BTI</div>
+          <div class="mt-4 max-w-md mx-auto rounded-2xl p-4 bg-emerald-500/15 border border-emerald-400/35 text-left">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Langkah 1 — Kirim Bukti Pembayaran ke WhatsApp Admin</div>
             <p class="mt-1 text-xs text-slate-300 leading-relaxed">
-              Data Anda sudah tercatat di sistem kami (<strong class="text-amber-300">Belum Terverifikasi</strong>). Silakan scan QRIS ONIGO di atas untuk pembayaran, lalu langsung masuk ke server Discord BTI. Admin akan mengecek pembayaran &amp; memberikan <strong class="text-white">Role VIP</strong> secara manual di dalam server.
+              Setelah scan &amp; transfer via QRIS ONIGO di atas, wajib kirimkan <strong class="text-white">screenshot bukti transfer</strong> ke WhatsApp Admin (<strong class="text-emerald-300">+62 896-6593-3393</strong>) agar pembayaran Anda diproses &amp; Role Member segera diaktifkan.
             </p>
-            <a href="https://discord.gg/Ur8YhBqTtK" target="_blank" rel="noopener noreferrer" class="mt-3 block w-full text-center py-3.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            <a id="waProofBtn" href="https://wa.me/6289665933393" target="_blank" rel="noopener noreferrer" class="mt-3 block w-full text-center py-3 rounded-xl font-bold text-xs sm:text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              Kirim Bukti Transfer via WhatsApp (+62 896-6593-3393) →
+            </a>
+          </div>
+
+          <div class="mt-4 max-w-md mx-auto rounded-2xl p-4 bg-indigo-500/15 border border-indigo-400/35 text-left">
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Langkah 2 — Masuk ke Server Discord BTI</div>
+            <p class="mt-1 text-xs text-slate-300 leading-relaxed">
+              Data Anda sudah tercatat (<strong class="text-amber-300">Belum Terverifikasi</strong>). Silakan langsung masuk ke server Discord BTI; setelah bukti Anda dicek via WhatsApp, admin akan mengubah role Anda menjadi <strong class="text-white">Role Member</strong> secara manual di dalam server.
+            </p>
+            <a href="https://discord.gg/Ur8YhBqTtK" target="_blank" rel="noopener noreferrer" class="mt-3 block w-full text-center py-3 rounded-xl font-bold text-xs sm:text-sm bg-indigo-500 hover:bg-indigo-400 text-white transition">
               Masuk ke Server Discord BTI (https://discord.gg/Ur8YhBqTtK) →
             </a>
           </div>
@@ -826,9 +836,16 @@
           return;
         }
         activeOrderId = res.orderId;
+        const finalDiscord = res.discordName || discordName;
+        const finalNominal = formatIdr(res.finalPrice);
         document.getElementById("qrisOrderTitle").textContent = "Order ID: " + res.orderId;
-        document.getElementById("qrisDiscordVal").textContent = res.discordName || discordName;
-        document.getElementById("qrisFinalVal").textContent = formatIdr(res.finalPrice);
+        document.getElementById("qrisDiscordVal").textContent = finalDiscord;
+        document.getElementById("qrisFinalVal").textContent = finalNominal;
+        const waMsg = "Halo Admin BTI, saya sudah daftar Role Member dan ingin mengirim bukti bayar QRIS ONIGO:\n" +
+          "- Order ID: " + res.orderId + "\n" +
+          "- Nama Discord: " + finalDiscord + "\n" +
+          "- Total Transfer: " + finalNominal;
+        document.getElementById("waProofBtn").href = "https://wa.me/6289665933393?text=" + encodeURIComponent(waMsg);
         document.getElementById("joinStepForm").classList.add("hidden");
         document.getElementById("joinTabsBar").classList.add("hidden");
         const qrisStep = document.getElementById("joinStepQris");
