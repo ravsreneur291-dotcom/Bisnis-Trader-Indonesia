@@ -1,0 +1,309 @@
+// Komponen yang dipakai semua halaman
+import { db, siap, saya } from "./db.js";
+
+export const $ = (s, el = document) => el.querySelector(s);
+export const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const LEVEL = { 1: "Rookie", 2: "Pro", 3: "Elite" };
+export const KET_LEVEL = { 1: "Fondasi. Mulai dari sini walau belum tahu apa-apa.", 2: "Strategi. Ubah dasar menjadi cara kerja yang rapi.", 3: "Sistem. Untuk yang sudah jalan dan ingin lebih terukur." };
+export const namaLevel = n => "Level " + n + " " + LEVEL[n];
+export const JALUR = ["Bisnis", "Trading"];
+
+/* h("a.btn", {href:"#"}, "Teks"): teks selalu masuk sebagai teks, jadi aman dari kode titipan */
+export function h(tag, isi = {}, ...anak) {
+  const [nama, ...kelas] = tag.split(".");
+  const el = document.createElement(nama || "div");
+  if (kelas.length) el.className = kelas.join(" ");
+  for (const [k, v] of Object.entries(isi || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on")) el[k] = v;
+    else if (k === "value" || k === "checked") el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...anak.flat(9).filter(a => a !== null && a !== undefined && a !== false));
+  return el;
+}
+
+export const rupiah = n => "Rp " + Number(n || 0).toLocaleString("id-ID");
+export const tanggal = t => t ? new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-";
+export const jam = t => new Date(t).toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
+export const linkWa = (no, pesan) => "https://wa.me/" + String(no).replace(/\D/g, "").replace(/^0/, "62") + (pesan ? "?text=" + encodeURIComponent(pesan) : "");
+export const amanUrl = u => /^(https?:\/\/|img\/)/i.test(u || "") ? u : "";
+
+let jamToast;
+export function toast(teks, salah) {
+  let el = $("#toast");
+  if (!el) document.body.append(el = h("div", { id: "toast", role: "status", popover: "manual" }));
+  el.textContent = teks;
+  el.classList.toggle("salah", !!salah);
+  if (el.showPopover) { if (el.matches(":popover-open")) el.hidePopover(); el.showPopover(); }
+  clearTimeout(jamToast);
+  jamToast = setTimeout(() => el.hidePopover?.(), 3600);
+}
+
+/* Kunci tombol selama proses berjalan, tampilkan error jika gagal */
+export async function proses(tombol, teks, kerja, tempatError) {
+  const asli = [...tombol.childNodes];
+  if (tempatError) tempatError.hidden = true;
+  tombol.disabled = true;
+  tombol.replaceChildren(teks);
+  try { return await kerja(); }
+  catch (e) {
+    if (tempatError) { tempatError.textContent = e.message; tempatError.hidden = false; }
+    else toast(e.message, true);
+  } finally { tombol.disabled = false; tombol.replaceChildren(...asli); }
+}
+
+export async function salin(teks) {
+  try { await navigator.clipboard.writeText(teks); toast("Tersalin"); }
+  catch { toast("Gagal menyalin, salin manual ya", true); }
+}
+
+/* Teks sederhana: ## judul, **tebal**, - daftar, 1. daftar, > kutipan, [teks](https://...), ![ket](gambar) */
+function sebaris(teks) {
+  const pola = /\*\*(.+?)\*\*|`([^`]+)`|!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\(([^)\s]+)\)|\n/g;
+  const out = [];
+  let i = 0;
+  for (const m of teks.matchAll(pola)) {
+    out.push(teks.slice(i, m.index));
+    i = m.index + m[0].length;
+    if (m[1]) out.push(h("strong", {}, m[1]));
+    else if (m[2]) out.push(h("code", {}, m[2]));
+    else if (m[4]) out.push(amanUrl(m[4]) ? h("img", { src: m[4], alt: m[3], loading: "lazy" }) : m[0]);
+    else if (m[6]) out.push(amanUrl(m[6]) ? h("a", { href: m[6], target: "_blank", rel: "noopener noreferrer" }, m[5]) : m[0]);
+    else out.push(h("br"));
+  }
+  return [...out, teks.slice(i)];
+}
+export function tulisan(teks) {
+  return String(teks || "").replace(/\r/g, "").split(/\n{2,}/).map(b => b.trim()).filter(Boolean).flatMap(b => {
+    const judul = b.match(/^(#{1,3}) (.+)(?:\n([\s\S]+))?$/);
+    if (judul) return [h("h3", {}, judul[2]), ...(judul[3] ? tulisan(judul[3]) : [])];
+    const baris = b.split("\n");
+    if (baris.every(x => /^[-*] /.test(x))) return h("ul", {}, baris.map(x => h("li", {}, sebaris(x.slice(2)))));
+    if (baris.every(x => /^\d+[.)] /.test(x))) return h("ol", {}, baris.map(x => h("li", {}, sebaris(x.replace(/^\d+[.)] /, "")))));
+    if (b.startsWith("> ")) return h("blockquote", {}, sebaris(b.replace(/^> ?/gm, "")));
+    return h("p", {}, sebaris(b));
+  });
+}
+
+/* YouTube, Vimeo, Google Drive, atau file video langsung */
+export function video(url) {
+  if (!amanUrl(url)) return null;
+  const yt = url.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|live\/|shorts\/))([\w-]{11})/);
+  const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/(\w+))?/);
+  const gd = url.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  const src = yt ? `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0` : vm ? `https://player.vimeo.com/video/${vm[1]}${vm[2] ? "?h=" + vm[2] : ""}` : gd ? `https://drive.google.com/file/d/${gd[1]}/preview` : "";
+  return h("div.video", {}, src
+    ? h("iframe", { src, title: "Video", loading: "lazy", allow: "fullscreen; picture-in-picture; encrypted-media", allowfullscreen: true, referrerpolicy: "strict-origin-when-cross-origin" })
+    : h("video", { src: url, controls: true, playsinline: true, controlslist: "nodownload" }));
+}
+
+/* Sampul modul: foto jika ada, kalau tidak digambar dari judulnya (Trading: candle, Bisnis: grafik batang) */
+export function sampul(m) {
+  if (amanUrl(m.foto_sampul)) return h("img.sampul", { src: m.foto_sampul, alt: "", loading: "lazy" });
+  let s = [...m.judul].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 7) || 7, y = 112, isi = "";
+  const acak = () => (s = s * 16807 % 2147483647) / 2147483647;
+  if (m.jalur === "Bisnis") {
+    const titik = [];
+    for (let i = 0; i < 9; i++) {
+      const t = 26 + i * 11 + acak() * 24, x = 18 + i * 33;
+      isi += `<rect x="${x}" y="${176 - t}" width="20" height="${t}" rx="2" fill="${i % 3 === 2 ? "#dfe3e6" : "#30363b"}" stroke="#8b9299"/>`;
+      titik.push(x + 10 + " " + (160 - t));
+    }
+    isi += `<path d="M${titik.join("L")}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`;
+  } else for (let i = 0; i < 17; i++) {
+    const b = Math.max(24, Math.min(140, y - 3.4 + (acak() - .5) * 40)), a = Math.min(y, b), t = Math.max(4, Math.abs(y - b)), x = 14 + i * 18;
+    isi += `<path d="M${x + 5} ${a - 5 - acak() * 9}V${a + t + 5 + acak() * 9}" stroke="#8b9299"/><rect x="${x}" y="${a}" width="10" height="${t}" fill="${b < y ? "#dfe3e6" : "#2b3035"}" stroke="#8b9299"/>`;
+    y = b;
+  }
+  const el = h("div.sampul");
+  el.innerHTML = `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${isi}</svg>`;
+  return el;
+}
+
+/* Muncul halus saat digulir, sekali saja */
+const pengamat = tenang ? null : new IntersectionObserver(l => {
+  l.filter(e => e.isIntersecting).forEach((e, i) => {
+    pengamat.unobserve(e.target);
+    e.target.style.transitionDelay = i * 70 + "ms";
+    e.target.classList.add("tampil");
+    setTimeout(() => { e.target.classList.remove("muncul", "tampil"); e.target.style.transitionDelay = ""; }, 1100 + i * 70);
+  });
+}, { rootMargin: "99999px 0px -7% 0px" });
+export function munculkan(akar = document) {
+  if (pengamat) akar.querySelectorAll("[data-muncul]").forEach(el => {
+    el.removeAttribute("data-muncul");
+    if (el.getBoundingClientRect().top > innerHeight * .9) { el.classList.add("muncul"); pengamat.observe(el); }
+  });
+}
+
+export function kosong(judul, isi, ...aksi) {
+  return h("div.kosong", {}, h("h2", {}, judul), h("p", {}, isi), aksi.length ? h("div.baris", {}, aksi) : null);
+}
+export const lencana = (jenis, teks) => h("span.lencana." + jenis, {}, teks);
+export const lencanaAkses = (akses, teks) => lencana(akses === "free" ? "hijau" : "premium", teks || akses.toUpperCase());
+/* Satu modul bisa berisi video FREE dan PREMIUM sekaligus */
+export function aksesModul(video) {
+  if (!video.length) return [];
+  const free = video.filter(v => v.akses === "free").length, premium = video.length - free;
+  if (!free || !premium) return [lencanaAkses(free ? "free" : "premium")];
+  return [lencanaAkses("free", free + " FREE"), lencanaAkses("premium", premium + " PREMIUM")];
+}
+
+/* Kartu modul di katalog dan dashboard. halang = modul yang harus lulus dulu */
+export function kartuModul(m, selesai = new Set(), halang) {
+  const n = m.video.filter(v => selesai.has(v.id)).length, menit = m.video.reduce((a, v) => a + v.menit, 0);
+  return h("a.modul.sorot" + (halang ? ".kunci" : ""), { href: "modul.html?m=" + m.id, "data-muncul": true }, sampul(m), h("div.isi", {}, h("div.baris", {}, lencana(m.lulus ? "logam" : "biasa", (m.lulus ? "✓ " : "") + "Tahap " + m.tahap), aksesModul(m.video)), h("h3", {}, m.judul), h("p", {}, m.ringkasan),
+    h("div.bawah", {}, [m.video.length + " video & pelajaran", menit ? menit + " menit" : "", n ? n + " selesai" : ""].filter(Boolean).join(", "), n ? h("div.lajur", {}, h("i", { style: `width:${n / m.video.length * 100}%` })) : null,
+      h("p.ket-tahap", {}, halang ? `Terkunci. Selesaikan dulu: ${halang.judul}` : m.lulus ? m.nilai === null ? "Selesai" : `Quiz lulus, nilai ${m.nilai}` : m.soal ? m.nilai === null ? `Diakhiri quiz ${m.soal} soal` : `Quiz belum lulus, nilai terbaik ${m.nilai}` : null))));
+}
+
+/* Foto profil member, atau inisialnya */
+export const urlFoto = jalur => jalur ? db.storage.from("avatar").getPublicUrl(jalur).data.publicUrl : "";
+export function avatar(nama, url) {
+  return h("span.avatar", { "aria-hidden": "true" }, amanUrl(url) ? h("img", { src: url, alt: "", loading: "lazy" }) : (nama || "?").replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase() || "?");
+}
+
+/* Kecilkan gambar sebelum diunggah supaya web tetap ringan */
+export async function kecilkan(file, maks, persegi) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { throw new Error("File ini bukan gambar yang bisa dibaca. Pakai JPG, PNG, atau WebP."); }
+  const sisi = Math.min(bmp.width, bmp.height), w = persegi ? sisi : bmp.width, t = persegi ? sisi : bmp.height, s = Math.min(1, maks / Math.max(w, t));
+  const c = h("canvas", { width: Math.round(w * s), height: Math.round(t * s) });
+  c.getContext("2d").drawImage(bmp, (bmp.width - w) / 2, (bmp.height - t) / 2, w, t, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, "image/webp", .84));
+  return { blob, nama: crypto.randomUUID() + (blob.type === "image/webp" ? ".webp" : ".png") };
+}
+
+/* Pergantian isi yang halus. Kalau browser menolak, isinya tetap berganti. */
+export function transisi(ganti) {
+  if (!document.startViewTransition || tenang || document.hidden) return ganti();
+  const t = document.startViewTransition(ganti);
+  t.ready.catch(() => {}); t.finished.catch(() => {});
+}
+
+/* Angka berjalan dari 0 */
+export function hitungNaik(el, sampai) {
+  if (tenang || !sampai) { el.textContent = sampai; return el; }
+  const mulai = performance.now();
+  el.textContent = 0;
+  requestAnimationFrame(function langkah(t) {
+    const p = Math.min(1, Math.max(0, t - mulai) / 900);
+    el.textContent = Math.round(sampai * (1 - (1 - p) ** 3));
+    if (p < 1) requestAnimationFrame(langkah);
+  });
+  return el;
+}
+
+/* Cahaya yang mengikuti kursor di kartu berkelas "sorot" */
+addEventListener("pointermove", e => {
+  const el = e.pointerType === "mouse" && e.target.closest?.(".sorot");
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty("--mx", e.clientX - r.left + "px");
+  el.style.setProperty("--my", e.clientY - r.top + "px");
+}, { passive: true });
+
+export const MARK = '<svg viewBox="0 0 254 224" aria-hidden="true"><path d="M154 0h99l-14 97-51 33 12-91H90zM10 134l136-83-12 141-46 30 11-114-51 28-6 45-41 27z" fill="currentColor"/></svg>';
+export function logo() {
+  const a = h("a.logo", { href: "index.html" });
+  a.innerHTML = MARK + "<span><b>BTI</b><span>Bisnis Trader Indonesia</span></span>";
+  return a;
+}
+
+/* Sisa hari premium: negatif = sudah lewat, null = tanpa batas atau bukan premium */
+export const sisaHari = m => m.status === "premium" && m.premium_sampai ? Math.ceil((new Date(m.premium_sampai) - Date.now()) / 864e5) : null;
+
+const lalu = t => { const m = Math.round((Date.now() - new Date(t)) / 6e4); return m < 1 ? "Baru saja" : m < 60 ? m + " menit lalu" : m < 1440 ? Math.floor(m / 60) + " jam lalu" : m < 10080 ? Math.floor(m / 1440) + " hari lalu" : tanggal(t); };
+const GAMBAR_NOTIF = { welcome: "M4 13l5 5L20 6", modul: "M4 5h6a2 2 0 0 1 2 2v13a3 3 0 0 0-3-2H4zM20 5h-6a2 2 0 0 0-2 2v13a3 3 0 0 1 3-2h5z", pengumuman: "M4 10v4h4l8 5V5l-8 5zM19 9v6", event: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5", berhasil: "M4 13l5 5L20 6", kuning: "M12 7v6l4 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18", merah: "M12 5v9M12 18v1" };
+/* Lonceng notifikasi di kepala halaman */
+function lonceng() {
+  const angka = h("span.jumlah-notif", { hidden: true }), daftar = h("ul"), panel = h("div.panel-notif", { id: "notif", popover: "auto", "aria-label": "Notifikasi" }, h("h2", {}, "Notifikasi"), daftar);
+  const tombol = h("button.lonceng", { type: "button", "aria-label": "Notifikasi", popovertarget: "notif" });
+  tombol.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 21h4"/></svg>';
+  tombol.append(angka);
+  const muat = async () => {
+    const { data, error } = await db.rpc("lihat_notifikasi");
+    if (error) { daftar.replaceChildren(h("li.redup", {}, "Notifikasi belum bisa dimuat.")); return; }
+    const n = data.filter(x => x.baru).length;
+    angka.hidden = !n; angka.textContent = n > 9 ? "9+" : n;
+    tombol.classList.toggle("ada", !!n);
+    tombol.setAttribute("aria-label", n ? `Notifikasi, ${n} belum dibaca` : "Notifikasi");
+    if (panel.matches(":popover-open")) return;
+    daftar.replaceChildren(...data.map(x => {
+      const i = h("i", { "aria-hidden": "true" }); i.innerHTML = `<svg viewBox="0 0 24 24"><path d="${GAMBAR_NOTIF[x.jenis] || GAMBAR_NOTIF.pengumuman}"/></svg>`;
+      return h("li", {}, h("a.notif." + x.jenis + (x.baru ? ".baru" : ""), { href: x.tautan, onclick: () => panel.hidePopover() }, i, h("span", {}, h("b", {}, x.judul), h("span", {}, x.isi), h("small", {}, lalu(x.waktu)))));
+    }));
+    if (!data.length) daftar.replaceChildren(h("li.redup", {}, "Belum ada notifikasi."));
+  };
+  panel.addEventListener("toggle", async e => {
+    if (e.newState !== "open" || angka.hidden) return;
+    const { error } = await db.rpc("tandai_notif_dibaca");
+    if (!error) { angka.hidden = true; tombol.classList.remove("ada"); }
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) muat(); });
+  setInterval(() => { if (!document.hidden) muat(); }, 12e4);
+  muat();
+  return [tombol, panel];
+}
+
+/* Kepala halaman menyesuaikan: pengunjung, member, atau admin */
+export async function kepala(aktif) {
+  const tautan = [["modul.html", "Modul"], ["index.html#best-member", "Best Member"], ["index.html#tim", "Tim"], ["index.html#harga", "Harga"], ["index.html#faq", "FAQ"]];
+  const nav = h("nav", { id: "menu", "aria-label": "Menu utama" }, tautan.map(([u, t]) => h("a", { href: u, "aria-current": u === aktif ? "page" : null }, t)));
+  const kanan = h("div.kanan");
+  const tombol = h("button.menu", { type: "button", "aria-label": "Buka menu", "aria-expanded": "false", "aria-controls": "menu" }, h("i"), h("i"));
+  const el = h("header", {}, h("div.in", {}, logo(), nav, kanan, tombol));
+  const buka = v => { el.classList.toggle("buka", v); tombol.setAttribute("aria-expanded", v); };
+  tombol.onclick = () => buka(!el.classList.contains("buka"));
+  nav.addEventListener("click", () => buka(false));
+  document.body.prepend(el);
+  if (location.protocol === "file:") el.after(h("p.pita", {}, "Buka lewat Live Server atau alamat web, bukan klik dua kali filenya."));
+  let s = null;
+  try { s = await saya(); } catch {}
+  if (s) {
+    if (s.admin) nav.append(h("a", { href: "admin.html", "aria-current": aktif === "admin.html" ? "page" : null }, "Admin"));
+    kanan.append(...lonceng(), h("a.btn.kecil", { href: "akun.html" }, "Dashboard"));
+  } else {
+    kanan.append(h("a.btn.garis.kecil", { href: "masuk.html" }, "Log in"), h("a.btn.kecil.daftar", { href: "masuk.html#daftar" }, "Sign up"));
+  }
+  return s;
+}
+
+/* Foto latar pilihan admin, digelapkan supaya tulisan tetap terbaca */
+function pasangLatar(t) {
+  const url = amanUrl(t?.latar), b = document.body;
+  b.classList.toggle("berlatar", !!url);
+  if (!url) return;
+  b.style.setProperty("--latar-foto", `url(${JSON.stringify(new URL(url, location.href).href)})`);
+  b.style.setProperty("--gelap", Math.min(95, Math.max(30, Number(t.gelap) || 75)) / 100);
+}
+
+export function kaki(k) {
+  pasangLatar(k.tampilan);
+  const d = k.kontak, q = k.kutipan[Math.floor(Math.random() * k.kutipan.length)];
+  const wa = [d.wa_1, d.wa_2].filter(Boolean).map((n, i) => h("li", {}, h("a", { href: linkWa(n), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp admin " + (i + 1))));
+  const el = h("footer", {}, h("div.in", {},
+    h("div.kolom", {},
+      h("div", {}, logo(), h("p.kutip", {}, q?.isi || "")),
+      h("div", {}, h("h3", {}, "Hubungi admin"), h("ul", {}, wa, h("li", {}, h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, "Discord " + d.discord_admin)))),
+      h("div", {}, h("h3", {}, "Jelajahi"), h("ul", {}, h("li", {}, h("a", { href: "modul.html" }, "Modul")), h("li", {}, h("a", { href: "index.html#best-member" }, "Best Member")), h("li", {}, h("a", { href: "index.html#founder" }, "Founder")), h("li", {}, h("a", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Server Discord"))))),
+    h("p.risiko", {}, "Isi website dan modul bersifat edukasi, bukan nasihat keuangan. Trading berisiko dan hasil setiap orang berbeda."),
+    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " Bisnis Trader Indonesia"), h("span", {}, "website by nael"))));
+  $("footer")?.remove();
+  document.body.append(el);
+}
+
+/* Halaman yang wajib masuk. Mengembalikan null jika dialihkan. */
+export async function wajibMasuk(wadah) {
+  if (!siap) { wadah.replaceChildren(kosong("Database belum tersambung", "Isi publishable key di js/config.js dulu. Langkahnya ada di PANDUAN-SUPABASE.md.")); return null; }
+  try {
+    const s = await saya();
+    if (s) return s;
+    location.replace("masuk.html?ke=" + encodeURIComponent(location.pathname.split("/").pop() + location.search + location.hash));
+  } catch (e) {
+    wadah.replaceChildren(kosong("Belum bisa memuat akun", e.message, h("button.btn", { onclick: () => location.reload() }, "Coba lagi")));
+  }
+  return null;
+}
+export const keluar = async () => { await db.auth.signOut(); location.href = "index.html"; };

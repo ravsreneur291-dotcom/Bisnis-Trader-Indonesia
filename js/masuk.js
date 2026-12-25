@@ -1,0 +1,98 @@
+// Log in, sign up, lupa password, dan membuat password baru dalam satu halaman
+import { db, siap, dariEmail, ambil, saya, konten } from "./db.js";
+import { $, h, proses, kepala, kaki, kosong } from "./ui.js";
+
+const utama = $("#utama");
+const HALAMAN = /^(akun|modul|admin)(\.html)?(\?[\w=&-]*)?(#\w*)?$/;
+const minta = new URLSearchParams(location.search).get("ke") || "";
+const tujuan = HALAMAN.test(minta) ? minta : "akun.html"; // hanya halaman kita sendiri
+const alamat = hal => new URL(hal, location.href).href;
+let pulih = dariEmail.get("type") === "recovery";
+
+kepala("masuk.html");
+konten(kaki);
+
+const kolom = (id, label, atribut, petunjuk) => h("div", {}, h("label", { for: id }, label),
+  h("input", { id, name: id, required: true, ...atribut }), petunjuk ? h("p.petunjuk", {}, petunjuk) : null);
+function kolomPassword(baru) {
+  const el = kolom("password", baru ? "Password baru" : "Password", { type: "password", autocomplete: baru ? "new-password" : "current-password", minlength: baru ? 8 : null }, baru ? "Minimal 8 karakter." : null);
+  const lihat = h("button.lihat", { type: "button", "aria-pressed": "false" }, "Lihat");
+  lihat.onclick = () => {
+    const i = $("input", el), buka = i.type === "password";
+    i.type = buka ? "text" : "password";
+    lihat.textContent = buka ? "Tutup" : "Lihat";
+    lihat.setAttribute("aria-pressed", buka);
+  };
+  $("input", el).after(lihat);
+  el.classList.add("berpassword");
+  return el;
+}
+
+function tampil(judul, isi, badan, bawah) {
+  utama.replaceChildren(h("section.pintu", {},
+    h("div.ajak", { "aria-hidden": "true" }, h("p", {}, "We don't grow alone."), h("p.terang", {}, "We grow together.")),
+    h("div.kartu.formulir", {}, h("h1", {}, judul), isi ? h("p.redup", {}, isi) : null, badan, bawah ? h("p.pindah", {}, bawah) : null)));
+}
+function formulir(isi, tombol, kerja) {
+  const salah = h("p.salah-teks", { role: "alert", hidden: true });
+  const kirim = h("button.btn.lebar", { type: "submit" }, tombol);
+  const f = h("form", { onsubmit: e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    if (d.email) d.email = d.email.trim().toLowerCase();
+    proses(kirim, "Sebentar...", () => kerja(d), salah);
+  } }, isi, salah, kirim);
+  return f;
+}
+const cekEmail = (email, isi) => tampil("Cek emailmu", null, h("p.redup", {}, "Kami mengirim tautan ke ", h("b", {}, email), ". " + isi + " Tidak ada? Lihat folder spam."), [h("a", { href: "#masuk" }, "Kembali ke Log in")]);
+
+const TAMPILAN = {
+  masuk: () => tampil("Log in", "Lanjutkan belajarmu di Komunitas BTI.", formulir([
+    kolom("email", "Email", { type: "email", autocomplete: "email" }), kolomPassword(),
+    h("a.kanan-teks", { href: "#lupa" }, "Forgot password?")], "Log in", async d => {
+    await ambil(db.auth.signInWithPassword(d));
+    location.href = tujuan;
+  }), ["Belum punya akun? ", h("a", { href: "#daftar" }, "Sign up gratis")]),
+
+  daftar: () => tampil("Sign up", "Gratis. Satu akun untuk modul, dashboard, dan kartu member BTI.", formulir([
+    kolom("nama_discord", "Username Discord", { autocomplete: "nickname", maxlength: 60, placeholder: "contoh: namamu_123" }),
+    kolom("no_whatsapp", "Nomor WhatsApp", { type: "tel", autocomplete: "tel", maxlength: 30, pattern: "[+\\d][\\d\\s\\-]{8,}", title: "Contoh: 081234567890", placeholder: "0812xxxxxxxx" }, "Hanya dilihat admin."),
+    kolom("email", "Email", { type: "email", autocomplete: "email" }), kolomPassword(true)], "Sign up", async d => {
+    const { session } = await ambil(db.auth.signUp({ email: d.email, password: d.password,
+      options: { data: { nama_discord: d.nama_discord.trim(), no_whatsapp: d.no_whatsapp.trim() }, emailRedirectTo: alamat("akun.html") } }));
+    if (session) location.href = tujuan;
+    else cekEmail(d.email, "Klik tautan itu untuk mengaktifkan akun.");
+  }), ["Sudah punya akun? ", h("a", { href: "#masuk" }, "Log in")]),
+
+  lupa: () => tampil("Forgot password", "Isi email akunmu. Kami kirim tautan untuk membuat password baru.", formulir([
+    kolom("email", "Email", { type: "email", autocomplete: "email" })], "Kirim tautan", async d => {
+    await ambil(db.auth.resetPasswordForEmail(d.email, { redirectTo: alamat("masuk.html") }));
+    cekEmail(d.email, "Klik tautan itu untuk membuat password baru.");
+  }), [h("a", { href: "#masuk" }, "Kembali ke Log in")]),
+
+  baru: () => tampil("Buat password baru", null, formulir([kolomPassword(true)], "Simpan password", async d => {
+    await ambil(db.auth.updateUser({ password: d.password }));
+    location.href = "akun.html";
+  }))
+};
+
+function pilih() {
+  const nama = pulih ? "baru" : location.hash.slice(1);
+  (TAMPILAN[nama] || TAMPILAN.masuk)();
+  if (matchMedia("(hover: hover)").matches) $("form input", utama)?.focus();
+}
+
+async function mulai() {
+  if (!siap) return utama.replaceChildren(kosong("Database belum tersambung", "Isi publishable key di js/config.js dulu. Langkahnya ada di PANDUAN-SUPABASE.md."));
+  const s = await saya().catch(() => null);
+  if (pulih && !s) pulih = false;
+  if (s && !pulih) return location.replace(tujuan);
+  pilih();
+  if (dariEmail.get("error_description")) {
+    const el = $(".salah-teks", utama);
+    el.textContent = "Tautan dari email sudah kedaluwarsa atau pernah dipakai. Minta tautan baru lewat Forgot password.";
+    el.hidden = false;
+  }
+  addEventListener("hashchange", pilih);
+}
+mulai();

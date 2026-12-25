@@ -1,0 +1,448 @@
+// Halaman pengelola. Semua izin tetap diperiksa oleh database (RLS), bukan oleh file ini.
+import { db, ambil, ambilSemua } from "./db.js";
+import { KONTEN_AWAL } from "./konten-awal.js";
+import { $, h, LEVEL, JALUR, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, tulisan, video, lencana, lencanaAkses, aksesModul, avatar, urlFoto, kecilkan, sisaHari, kepala, kosong, wajibMasuk } from "./ui.js";
+
+const utama = $("#utama");
+const isi = h("div.panel");
+let aku, belumSimpan = false, noTampil = 0;
+kepala("admin.html");
+
+/* ---------- Alat bantu ---------- */
+const STATUS = { premium: "Premium", segera: "Segera habis", menunggu: "Menunggu", free: "Free", kedaluwarsa: "Kedaluwarsa", admin: "Admin", lunas: "Lunas", ditolak: "Ditolak", gratis: "Free" };
+const cap = s => lencana({ free: "biasa", gratis: "biasa", lunas: "hijau", segera: "menunggu" }[s] || s, STATUS[s]);
+const tombol = (teks, kerja, kelas = "garis.kecil") => { const b = h("button.btn." + kelas, { type: "button", onclick: () => proses(b, "Sebentar...", kerja) }, teks); return b; };
+const nomorWa = t => /^[+\d][\d\s-]{7,}$/.test(t || "") ? t : "";
+const wa = (no, pesan, teks) => nomorWa(no) ? h("a.btn.garis.kecil", { href: linkWa(no, pesan), target: "_blank", rel: "noopener noreferrer" }, teks || "WhatsApp") : null;
+const akhirHari = v => v ? new Date(v + "T23:59:59").toISOString() : null;
+const tglInput = t => t ? new Date(new Date(t) - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : "";
+/* Premium 1 bulan. Kalau masih aktif, ditambah dari sisa masanya. */
+const sebulanLagi = m => { const d = new Date(Math.max(Date.now(), m?.status === "premium" && m.premium_sampai ? new Date(m.premium_sampai) : 0)), tgl = d.getDate(); d.setMonth(d.getMonth() + 1); if (d.getDate() !== tgl) d.setDate(0); return tglInput(d); };
+const judul = (teks, ket, ...aksi) => h("div.judul-panel", {}, h("div", {}, h("h1", {}, teks), ket ? h("p.redup", {}, ket) : null), h("div.baris", {}, aksi));
+
+function tabel(kolom, baris, saatKosong) {
+  if (!baris.length) return h("p.redup.hampa", {}, saatKosong);
+  return h("table", {}, h("thead", {}, h("tr", {}, kolom.map(k => h("th", { scope: "col" }, k)))),
+    h("tbody", {}, baris.map(b => h("tr" + (b.kelas ? "." + b.kelas : ""), {}, b.map((s, i) => h("td", { "data-l": kolom[i] }, s ?? "-"))))));
+}
+function pil(pilihan, saat) {
+  let nilai = pilihan[0][0];
+  const el = h("div.pil", { role: "group", "aria-label": "Saring" }, pilihan.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(v === nilai), onclick: e => {
+    nilai = v; el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); saat(v);
+  } }, t)));
+  return el;
+}
+
+/* Dialog berisi formulir. kerja() dijalankan saat Simpan, dialog menutup jika berhasil. */
+function dialog(teks, badan, tulisanSimpan, kerja, kelasSimpan = "") {
+  const salah = h("p.salah-teks", { role: "alert", hidden: true }), kirim = h("button.btn" + kelasSimpan, { type: "submit" }, tulisanSimpan);
+  const d = h("dialog", { "aria-label": teks }, h("button.tutup", { type: "button", "aria-label": "Tutup", onclick: () => d.close() }, "×"), h("h2", {}, teks),
+    h("form", { onsubmit: e => { e.preventDefault(); proses(kirim, "Menyimpan...", async () => { await kerja(); d.close(); }, salah); } }, badan, salah, h("div.baris", {}, kirim, h("button.btn.garis", { type: "button", onclick: () => d.close() }, "Batal"))));
+  d.onclose = () => d.remove();
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
+const yakin = (teks, ket, tulisanAksi, kerja) => dialog(teks, h("p", {}, ket), tulisanAksi, kerja, ".garis.bahaya");
+
+let noKolom = 0;
+function kolom(label, el, petunjuk) {
+  el.id = "k" + ++noKolom;
+  if (petunjuk) el.setAttribute("aria-describedby", el.id + "p");
+  return h("div", {}, h("label", { for: el.id }, label), el, petunjuk ? h("p.petunjuk", { id: el.id + "p" }, petunjuk) : null);
+}
+const pilih = (nilai, pilihan) => { const s = h("select", {}, pilihan.map(([v, t]) => h("option", { value: v }, t))); s.value = nilai; return s; };
+const centang = (label, nilai) => { const i = h("input", { type: "checkbox", checked: nilai }); return { i, el: h("label.centang", {}, i, label) }; };
+
+/* Unggah gambar: diperkecil dulu supaya web tetap ringan */
+async function unggahGambar(file) {
+  const { blob, nama } = await kecilkan(file, 1600);
+  await ambil(db.storage.from("situs").upload(nama, blob, { contentType: blob.type, cacheControl: "31536000" }));
+  return db.storage.from("situs").getPublicUrl(nama).data.publicUrl;
+}
+function kolomGambar(label, nilai, saat) {
+  const lihat = h("div.lihat-gambar"), file = h("input", { type: "file", accept: "image/*" });
+  const buang = h("button.tautan", { type: "button", onclick: () => atur("") }, "Hapus gambar");
+  const atur = v => { nilai = v; lihat.replaceChildren(amanUrl(v) ? h("img", { src: v, alt: "" }) : "Belum ada gambar"); buang.hidden = !v; saat?.(v); };
+  const status = h("span.petunjuk", { role: "status" });
+  file.onchange = async () => {
+    if (!file.files[0]) return;
+    status.textContent = "Mengunggah...";
+    try { atur(await unggahGambar(file.files[0])); status.textContent = "Terunggah. Jangan lupa Simpan."; } catch (e) { status.textContent = e.message; }
+    file.value = "";
+  };
+  const el = kolom(label, file);
+  el.append(lihat, h("div.baris", {}, buang, status));
+  const awal = saat; saat = null; atur(nilai || ""); saat = awal;
+  return { el, nilai: () => nilai };
+}
+
+/* Unduh data sebagai file CSV yang bisa dibuka di Excel atau Google Sheet */
+function unduhCsv(nama, kolom, baris) {
+  const sel = v => { let t = String(v ?? ""); if (/^[=+\-@\t]/.test(t) && !/^\+?\d[\d\s-]*$/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + [kolom, ...baris].map(b => b.map(sel).join(",")).join("\r\n")], { type: "text/csv" }));
+  h("a", { href: url, download: `${nama}-${tglInput(new Date())}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/* ---------- Ringkasan ---------- */
+async function ringkasan() {
+  const [m, o, v, p] = await Promise.all([semuaMember(), semuaOrder(), ambil(db.from("data_video").select("id,judul,nama_modul,akses,link_video")), ambilSemua(() => db.from("progres_belajar").select("video_id").order("member_id").order("video_id"))]);
+  const jml = s => m.filter(x => x.keadaan === s).length, lunas = o.filter(x => x.status === "lunas"), tunggu = o.filter(x => x.status === "menunggu"), kosongNominal = lunas.filter(x => x.total_bayar === null).length;
+  const bulan = [5, 4, 3, 2, 1, 0].map(i => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return [d.toLocaleDateString("id-ID", { month: "short" }), o.filter(x => x.tanggal && new Date(x.tanggal).getMonth() === d.getMonth() && new Date(x.tanggal).getFullYear() === d.getFullYear()).length]; }), maks = Math.max(1, ...bulan.map(b => b[1]));
+  const hitung = new Map(); p.forEach(x => hitung.set(x.video_id, (hitung.get(x.video_id) || 0) + 1));
+  const populer = v.filter(x => hitung.has(x.id)).sort((a, b) => hitung.get(b.id) - hitung.get(a.id)).slice(0, 5);
+  const cocok = m.filter(x => x.lama), tanpaVideo = v.filter(x => !x.link_video).length;
+  return [judul("Ringkasan"),
+    h("dl.angka", {}, [["Akun website", m.length], ["Premium aktif", jml("premium") + jml("segera")], ["Order menunggu", tunggu.length], ["Order lunas", lunas.length], ["Total pembayaran", rupiah(lunas.reduce((a, x) => a + (x.total_bayar || 0), 0))], ["Perlu perpanjang", m.filter(perluDiingatkan).length]].map(([t, n]) => h("div", {}, h("dt", {}, t), h("dd", {}, n)))),
+    kosongNominal ? h("p.petunjuk", {}, `${kosongNominal} order lunas belum ada nominalnya, jadi belum ikut dihitung. Lengkapi lewat tab Order BTI.`) : null,
+    h("h2", {}, "Perlu dicek"), tabelOrder(tunggu, m, "Tidak ada order yang menunggu."),
+    h("h2", {}, "Masa premium"), tabelMasa(m.filter(perluDiingatkan)),
+    cocok.length ? h("p.catatan", {}, `${cocok.length} akun cocok dengan orang yang dulu sudah bayar. `, h("a", { href: "#member" }, "Hubungkan di tab Member")) : null,
+    tanpaVideo ? h("p.catatan", {}, `${tanpaVideo} pelajaran masih berupa tulisan, belum ada videonya. `, h("a", { href: "#modul" }, "Tambahkan video")) : null,
+    h("div.dua-kartu", {},
+      h("section.kartu", {}, h("h2", {}, "Pendaftar per bulan"), h("ul.batang", {}, bulan.map(([t, n]) => h("li", {}, h("b", {}, n), h("i", { style: `height:${Math.round(n / maks * 110) + 3}px` }), h("span", {}, t))))),
+      h("section.kartu", {}, h("h2", {}, "Paling banyak diselesaikan"), populer.length ? h("ol.populer", {}, populer.map(x => h("li", {}, h("div", {}, x.judul, h("small", {}, x.nama_modul)), h("b", {}, hitung.get(x.id) + " member")))) : h("p.redup", {}, "Muncul setelah member mulai belajar.")))];
+}
+
+/* ---------- Member ---------- */
+/* 0812..., 62812..., +62 812-... dianggap nomor yang sama */
+const perluDiingatkan = m => m.peran !== "admin" && (m.keadaan === "segera" || (sisaHari(m) !== null && sisaHari(m) <= 0 && sisaHari(m) > -14));
+const teksSisa = m => { const s = sisaHari(m); return s === null ? null : s > 1 ? `${s} hari lagi` : s === 1 ? "Kurang dari 1 hari" : s > -1 ? "Habis hari ini" : `Lewat ${-s} hari`; };
+const warnaMasa = m => m.peran === "admin" ? "" : m.keadaan === "segera" ? "baris-kuning" : sisaHari(m) !== null && sisaHari(m) <= 0 ? "baris-merah" : "";
+const pesanMasa = m => `Halo ${m.nama_discord}, ini admin BTI. Masa premium kamu ${sisaHari(m) > 0 ? "akan habis" : "sudah habis"} pada ${tanggal(m.premium_sampai)}. Kalau mau lanjut 1 bulan lagi, buka ${new URL("akun.html#membership", location.href).href} lalu klik Ajukan premium. Terima kasih!`;
+function tabelMasa(d) {
+  return tabel(["Member", "Berlaku sampai", "Sisa", ""], d.sort((a, b) => a.premium_sampai < b.premium_sampai ? -1 : 1).map(m => Object.assign([h("div", {}, h("b", {}, m.nama_discord || m.email), h("small", {}, m.no_whatsapp || m.email)), tanggal(m.premium_sampai), lencana(sisaHari(m) > 0 ? "menunggu" : "kedaluwarsa", teksSisa(m)),
+    h("div.baris", {}, wa(m.no_whatsapp, pesanMasa(m), "Ingatkan"), tombol("Atur", () => aturMember(m)))], { kelas: warnaMasa(m) })), "Tidak ada premium yang segera habis.");
+}
+const kunciNomor = t => /@/.test(t || "") ? "" : (t || "").replace(/\D/g, "").replace(/^(62|0)+/, "");
+async function semuaMember() {
+  const [m, o] = await Promise.all([ambilSemua(() => db.from("data_member").select("*").order("bergabung_pada", { ascending: false }).order("id")), semuaOrder()]);
+  const lama = o.filter(x => !x.member_id && x.status === "lunas"), tunggu = new Set(o.filter(x => x.status === "menunggu").map(x => x.member_id));
+  return m.map(x => {
+    const aktif = x.status === "premium" && (!x.premium_sampai || new Date(x.premium_sampai) > new Date()), nomor = kunciNomor(x.no_whatsapp);
+    return { ...x, keadaan: x.peran === "admin" ? "admin" : aktif ? sisaHari(x) !== null && sisaHari(x) <= 7 ? "segera" : "premium" : tunggu.has(x.id) ? "menunggu" : x.status === "premium" ? "kedaluwarsa" : "free",
+      lama: aktif || x.peran === "admin" ? null : lama.find(l => (x.email && l.kontak.toLowerCase() === x.email.toLowerCase()) || (nomor && kunciNomor(l.kontak) === nomor)) };
+  });
+}
+async function member() {
+  const [semua, video, progres] = await Promise.all([semuaMember(), ambil(db.rpc("lihat_daftar_video")), ambilSemua(() => db.from("progres_belajar").select("member_id").order("member_id").order("video_id"))]);
+  semua.sort((a, b) => !!warnaMasa(b) - !!warnaMasa(a)); // yang perlu diingatkan di atas
+  const selesai = new Map(); progres.forEach(p => selesai.set(p.member_id, (selesai.get(p.member_id) || 0) + 1));
+  const hasil = h("div"), cari = h("input", { type: "search", placeholder: "Cari nama, email, nomor, atau kota", "aria-label": "Cari member" });
+  let status = "", batas = 50;
+  const cocok = () => { const q = cari.value.trim().toLowerCase(); return semua.filter(m => (!status || m.keadaan === status) && (!q || [m.nomor_member, m.nama_discord, m.nama_lengkap, m.email, m.no_whatsapp, m.kota, m.usaha].join(" ").toLowerCase().includes(q))); };
+  const gambar = () => {
+    const c = cocok();
+    hasil.replaceChildren(tabel(["Member", "Kontak", "Status", "Belajar", ""], c.slice(0, batas).map(m => Object.assign([
+      h("div.orang", {}, avatar(m.nama_discord, urlFoto(m.foto)), h("div", {}, h("b", {}, m.nama_discord || "(tanpa nama)"), h("small", {}, m.nomor_member + ", " + tanggal(m.bergabung_pada)))), h("div", {}, m.email, h("small", {}, m.no_whatsapp || "-")),
+      h("div", {}, cap(m.keadaan), m.status === "premium" && m.premium_sampai ? h("small", {}, `s.d. ${tanggal(m.premium_sampai)}, ${teksSisa(m).toLowerCase()}`) : null, m.lama ? h("small", {}, "Dulu sudah bayar") : null),
+      `${selesai.get(m.id) || 0} dari ${video.length}`,
+      h("div.baris", {}, m.lama ? tombol("Hubungkan", () => hubungkan(m), "kecil") : null, warnaMasa(m) ? wa(m.no_whatsapp, pesanMasa(m), "Ingatkan") : null, tombol("Atur", () => aturMember(m)))], { kelas: warnaMasa(m) })), semua.length ? "Tidak ada yang cocok." : "Belum ada akun."),
+      c.length > batas ? h("div.lagi", {}, h("button.btn.garis.kecil", { type: "button", onclick: () => { batas += 100; gambar(); } }, `Tampilkan lagi (${c.length - batas})`)) : "");
+  };
+  cari.oninput = () => { batas = 50; gambar(); };
+  gambar();
+  const n = s => semua.filter(m => m.keadaan === s).length;
+  const unduh = () => unduhCsv("data-member-bti", ["No. member", "Discord", "Nama lengkap", "Email", "WhatsApp", "Status", "Premium sampai", "Kota", "Minat", "Usaha", "Bergabung"], cocok().map(m => [m.nomor_member, m.nama_discord, m.nama_lengkap, m.email, m.no_whatsapp, STATUS[m.keadaan], m.premium_sampai ? tanggal(m.premium_sampai) : "", m.kota, m.minat, m.usaha, tanggal(m.bergabung_pada)]));
+  return [judul("Data member", "Semua akun yang sudah Sign up di website.", tombol("Unduh CSV", unduh)), h("div.saring", {}, pil([["", `Semua ${semua.length}`], ...["premium", "segera", "kedaluwarsa", "menunggu", "free", "admin"].map(s => [s, `${STATUS[s]} ${n(s)}`])], v => { status = v; batas = 50; gambar(); }), cari), hasil];
+}
+function hubungkan(m) {
+  const o = m.lama, s = h("input", { type: "date", required: true, min: tglInput(new Date()), value: sebulanLagi() });
+  dialog("Hubungkan order lama?", [h("p", {}, `Order ${o.order_id} atas nama ${o.nama_discord || "-"} (${o.kontak}) sudah lunas dan cocok dengan akun ${m.nama_discord || m.email}. Pastikan orangnya sama. Setelah ini akunnya langsung PREMIUM.`), kolom("Berlaku sampai", s, "Terisi 1 bulan dari hari ini. Bisa diubah.")], "Hubungkan, jadikan PREMIUM", async () => {
+    await ambil(db.rpc("admin_hubungkan_order", { p_order: o.order_id, p_member: m.id, p_sampai: akhirHari(s.value) })); toast("Akun sudah PREMIUM"); tampil();
+  });
+}
+function pilihMasa(status, sampai) {
+  const t = pilih(status, [["free", "FREE"], ["premium", "PREMIUM"]]), s = h("input", { type: "date", value: tglInput(sampai) });
+  const masa = kolom("Berlaku sampai", s, "Biasanya 1 bulan. Kosongkan hanya jika tanpa batas waktu.");
+  t.onchange = () => { masa.hidden = t.value !== "premium"; if (status === "free" && !s.value) s.value = sebulanLagi(); };
+  t.onchange();
+  return { t, s, masa };
+}
+function aturMember(m) {
+  const p = pilihMasa(m.status, m.premium_sampai), peran = pilih(m.peran, [["member", "Member"], ["admin", "Admin (akses penuh)"]]);
+  const info = [["No. member", m.nomor_member], ["Nama lengkap", m.nama_lengkap], ["Kota", m.kota], ["Minat", m.minat], ["Usaha", m.usaha], ["Tentang", m.bio]].filter(x => x[1]);
+  dialog(m.nama_discord || m.email, [h("dl.rincian", {}, info.map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b)))), h("div.dua", {}, kolom("Status", p.t), kolom("Peran", peran)), p.masa, h("div.baris", {}, wa(m.no_whatsapp, `Halo ${m.nama_discord}, ini admin BTI.`))], "Simpan", async () => {
+    await ambil(db.rpc("admin_atur_member", { p_member: m.id, p_status: p.t.value, p_sampai: p.t.value === "premium" ? akhirHari(p.s.value) : null, p_peran: peran.value }));
+    toast("Member diperbarui"); tampil();
+  });
+}
+
+/* ---------- Order BTI ---------- */
+const semuaOrder = () => ambilSemua(() => db.from("order_bti").select("*").order("tanggal", { ascending: false, nullsFirst: false }).order("order_id"));
+function tabelOrder(daftar, akun, saatKosong) {
+  return tabel(["Order", "Member", "Nominal", "Status", ""], daftar.map(o => {
+    const m = akun.find(x => x.id === o.member_id);
+    return [h("div", {}, h("b", {}, o.order_id), h("small", {}, tanggal(o.tanggal))),
+      h("div", {}, o.nama_discord || m?.nama_discord || "-", h("small", {}, m?.email || o.kontak || "-")), h("div", {}, o.jenis === "free" ? "Free" : o.total_bayar === null ? "Belum diisi" : rupiah(o.total_bayar), o.kode_referral ? h("small", {}, "Kode " + o.kode_referral) : null), cap(o.status),
+      h("div.baris", {}, o.status === "menunggu" ? [tombol("Verifikasi", () => verifikasi(o, m), "kecil"), tombol("Tolak", () => { yakin("Tolak order?", `${o.order_id} atas nama ${o.nama_discord || o.kontak}. Member bisa mengajukan lagi.`, "Tolak", async () => { await ambil(db.rpc("admin_proses_order", { p_order: o.order_id, p_status: "ditolak" })); toast("Order ditolak"); tampil(); }); }, "garis.kecil.bahaya")] : null,
+        o.jenis === "premium" ? tombol("Ubah", () => ubahOrder(o)) : null, wa(m?.no_whatsapp || o.kontak, m ? pesanOrder(o, m) : UNDANGAN, m ? "WhatsApp" : "Undang"))];
+  }), saatKosong);
+}
+const pesanOrder = (o, m) => `Halo ${o.nama_discord}, ini admin BTI. ` + (o.status === "lunas" ? `Pembayaran order ${o.order_id} sudah kami terima${m.premium_sampai ? ` dan premium kamu aktif sampai ${tanggal(m.premium_sampai)}` : ""}. Selamat belajar!` : o.status === "menunggu" ? `Order ${o.order_id} sebesar ${rupiah(o.total_bayar)} sudah masuk. Ini cara pembayarannya: ` : `Order ${o.order_id} belum bisa kami verifikasi. Boleh kirim bukti pembayarannya?`);
+const UNDANGAN = `Halo dari BTI! Sekarang modul belajar ada di website. Sign up di ${new URL("masuk.html#daftar", location.href).href} pakai nomor atau email yang sama ya.`;
+function ubahOrder(o) {
+  const t = h("input", { type: "number", min: 0, value: o.total_bayar ?? "" }), k = h("input", { maxlength: 40, value: o.kode_referral || "" }), c = h("textarea", { maxlength: 400, value: o.catatan });
+  dialog("Order " + o.order_id, [kolom("Total bayar (rupiah)", t), kolom("Kode referral", k), kolom("Catatan admin", c)], "Simpan", async () => {
+    await ambil(db.from("order_bti").update({ total_bayar: t.value === "" ? null : +t.value, kode_referral: k.value.trim().toUpperCase() || null, catatan: c.value.trim() }).eq("order_id", o.order_id));
+    toast("Order tersimpan"); tampil();
+  });
+}
+function verifikasi(o, m) {
+  const s = h("input", { type: "date", required: true, min: tglInput(new Date()), value: sebulanLagi(m) });
+  dialog("Verifikasi pembayaran", [h("p", {}, `Pastikan ${o.total_bayar === null ? "pembayaran" : rupiah(o.total_bayar)} dari ${o.nama_discord || o.kontak} sudah masuk. ${o.member_id ? "Setelah ini akunnya menjadi PREMIUM dan semua pelajaran terbuka." : "Orang ini belum punya akun website. Setelah ia Sign up, hubungkan lewat tab Member."}`), o.member_id ? kolom("Berlaku sampai", s, m?.status === "premium" ? "Terisi 1 bulan, ditambah sisa masa aktifnya kalau masih ada." : "Terisi 1 bulan dari hari ini. Bisa diubah.") : null], "Sudah masuk, aktifkan", async () => {
+    await ambil(db.rpc("admin_proses_order", { p_order: o.order_id, p_status: "lunas", p_sampai: o.member_id ? akhirHari(s.value) : null }));
+    toast(o.member_id ? "PREMIUM aktif. Jangan lupa beri Role Member di Discord." : "Order ditandai lunas"); tampil();
+  });
+}
+async function pesanan() {
+  const [semua, akun] = await Promise.all([semuaOrder(), semuaMember()]), hasil = h("div"), cari = h("input", { type: "search", placeholder: "Cari order, nama, atau kontak", "aria-label": "Cari order" });
+  const n = s => semua.filter(o => o.status === s).length;
+  let status = "", batas = 50;
+  const cocok = () => { const q = cari.value.trim().toLowerCase(); return semua.filter(o => (!status || o.status === status) && (!q || [o.order_id, o.nama_discord, o.kontak, o.kode_referral].join(" ").toLowerCase().includes(q))); };
+  const gambar = () => { const c = cocok(); hasil.replaceChildren(tabelOrder(c.slice(0, batas), akun, "Belum ada order di sini."), c.length > batas ? h("div.lagi", {}, h("button.btn.garis.kecil", { type: "button", onclick: () => { batas += 100; gambar(); } }, `Tampilkan lagi (${c.length - batas})`)) : ""); };
+  cari.oninput = () => { batas = 50; gambar(); };
+  gambar();
+  const unduh = () => unduhCsv("order-bti", ["Order ID", "Tanggal", "Nama Discord", "Kontak", "Jenis", "Status", "Harga normal", "Diskon", "Total bayar", "Kode referral", "Catatan"], cocok().map(o => [o.order_id, tanggal(o.tanggal), o.nama_discord, o.kontak, o.jenis, STATUS[o.status], o.harga_normal, o.diskon, o.total_bayar, o.kode_referral, o.catatan]));
+  return [judul("Order BTI", "Semua order: pindahan Google Sheet dan order baru dari website. Verifikasi setelah uangnya benar-benar masuk.", tombol("Unduh CSV", unduh)), h("div.saring", {}, pil([["", "Semua " + semua.length], ...["menunggu", "lunas", "ditolak", "gratis"].map(s => [s, `${STATUS[s]} ${n(s)}`])], v => { status = v; batas = 50; gambar(); }), cari), hasil];
+}
+
+/* ---------- Modul & video ---------- */
+/* Geser urutan: nomori ulang semuanya supaya selalu rapi */
+async function geser(nama, daftar, i, arah) {
+  const baru = [...daftar], [x] = baru.splice(i, 1);
+  baru.splice(i + arah, 0, x);
+  await Promise.all(baru.map((b, n) => b.urutan === n + 1 ? null : ambil(db.from(nama).update({ urutan: n + 1 }).eq("id", b.id))));
+  tampil();
+}
+const panah = (nama, daftar, i) => h("span.panah", {}, [[-1, "↑", "Naikkan"], [1, "↓", "Turunkan"]].map(([a, t, l]) => {
+  const b = h("button", { type: "button", "aria-label": `${l} ${daftar[i].judul || daftar[i].nama_discord}`, onclick: () => proses(b, t, () => geser(nama, daftar, i, a)) }, t);
+  b.disabled = !daftar[i + a];
+  return b;
+}));
+const hapusMateri = async jalur => { if (jalur.length) await db.storage.from("materi").remove(jalur); };
+const capStatus = m => lencana(m.status === "tayang" ? "biasa" : "menunggu", m.status === "tayang" ? "Tayang" : "Draf");
+
+async function modul(id) {
+  if (id) return editorModul(id);
+  const [daftar, semuaVideo, soal] = await Promise.all([ambil(db.from("data_modul").select("*").order("tahap").order("urutan").order("dibuat_pada")), ambil(db.from("data_video").select("*").order("urutan").order("judul")), ambil(db.from("data_quiz").select("modul_id"))]);
+  return [judul("Modul & video", "Member belajar berurutan: Tahap 1, lulus quiz, lalu Tahap 2 terbuka. Klik Tambah video untuk menempel link videonya.", tombol("Tambah modul", () => formModul(null, { daftar }), "kecil")),
+    [1, 2, 3].map(l => h("section.kartu.level-admin", {}, h("h2", {}, namaLevel(l)), JALUR.map(j => {
+      const d = daftar.filter(m => m.level === l && m.jalur === j);
+      return h("div", {}, h("div.judul-kartu", {}, h("h3", {}, "Jalur " + j), h("button.tautan", { type: "button", onclick: () => formModul(null, { level: l, jalur: j, daftar }) }, "Tambah modul di sini")),
+        d.length ? h("ul.daftar", {}, d.map(m => { const v = semuaVideo.filter(x => x.modul_id === m.id), q = soal.filter(x => x.modul_id === m.id).length; return h("li.berisi", {}, lencana("logam", "Tahap " + m.tahap), h("div.utama", {}, h("a", { href: "#modul/" + m.id }, m.judul), h("small", {}, v.length + " video & pelajaran")), aksesModul(v), capStatus(m), h("a.btn.garis.kecil", { href: "#modul/" + m.id }, "Kelola"), tombol("+ Tambah video", () => formVideo(m, null, v.length + 1), "kecil"),
+          v.length ? h("ul.isi-modul", {}, v.map(x => h("li", {}, h("span", {}, x.judul), lencanaAkses(x.akses), tombolLink(m, x)))) : null,
+          h("div.isi-modul.baris-soal", {}, h("span", {}, q ? `Quiz: ${q} soal` : "Quiz: belum ada soal"), h("a.tautan" + (q ? "" : ".perlu"), { href: "#modul/" + m.id + "/quiz" }, q ? "Ubah quiz" : "Buat quiz"))); })) : h("p.redup", {}, "Belum ada modul."));
+    })))].flat();
+}
+/* Tombol kuning kalau videonya belum diisi */
+const tombolLink = (m, x) => h("button.tautan" + (x.link_video ? "" : ".perlu"), { type: "button", "aria-label": (x.link_video ? "Ganti link video " : "Isi link video ") + x.judul, onclick: () => formVideo(m, x, 0, true) }, x.link_video ? "Ganti link video" : "Isi link video");
+function formModul(m, awal = {}) {
+  const t = h("input", { required: true, maxlength: 120, value: m?.judul || "" }), r = h("textarea", { maxlength: 400, value: m?.ringkasan || "" });
+  const th = pilih(m?.tahap || 1, Array.from({ length: Math.max(12, m?.tahap || 0) }, (_, i) => [i + 1, "Tahap " + (i + 1)]));
+  const l = pilih(m?.level || awal.level || 1, [1, 2, 3].map(x => [x, namaLevel(x)])), j = pilih(m?.jalur || awal.jalur || "Bisnis", JALUR.map(x => [x, x])), g = kolomGambar("Sampul (opsional, 16:9)", m?.foto_sampul);
+  /* Modul baru: sarankan tahap setelah yang terakhir di level dan jalur itu */
+  const saran = () => { if (!m) th.value = Math.min(12, 1 + Math.max(0, ...(awal.daftar || []).filter(x => x.level === +l.value && x.jalur === j.value).map(x => x.tahap))); };
+  l.onchange = j.onchange = saran; saran();
+  dialog(m ? "Ubah modul" : "Modul baru", [kolom("Judul", t), kolom("Ringkasan", r), h("div.dua", {}, kolom("Level", l), kolom("Jalur", j)), kolom("Tahap", th, "Urutan belajar di level dan jalur ini. Tahap 2 terbuka setelah Tahap 1 lulus."), g.el, m ? null : h("p.petunjuk", {}, "Status FREE atau PREMIUM dipilih di setiap video.")], "Simpan", async () => {
+    const data = { judul: t.value.trim(), ringkasan: r.value.trim(), level: +l.value, jalur: j.value, tahap: +th.value, foto_sampul: g.nilai() };
+    if (m) { await ambil(db.from("data_modul").update(data).eq("id", m.id)); toast("Modul tersimpan"); tampil(); }
+    else { const b = await ambil(db.from("data_modul").insert({ ...data, urutan: +th.value }).select().single()); location.hash = "modul/" + b.id; }
+  });
+}
+async function editorModul(id) {
+  const [m, p, q, hasil] = await Promise.all([ambil(db.from("data_modul").select("*").eq("id", id).maybeSingle()), ambil(db.from("data_video").select("*").eq("modul_id", id).order("urutan").order("judul")),
+    ambil(db.from("data_quiz").select("*").eq("modul_id", id).order("urutan").order("dibuat_pada")), ambilSemua(() => db.from("hasil_quiz").select("lulus").eq("modul_id", id).order("member_id"))]);
+  if (!m) return [kosong("Modul tidak ditemukan", "Mungkin sudah dihapus.", h("a.btn", { href: "#modul" }, "Semua modul"))];
+  return [h("a.kembali", { href: "#modul" }, "Semua modul"),
+    judul(m.judul, m.ringkasan, tombol("Ubah info", () => formModul(m)), h("a.btn.garis.kecil", { href: "modul.html?m=" + m.id, target: "_blank" }, "Lihat"),
+      tombol(m.status === "tayang" ? "Jadikan draf" : "Tayangkan", async () => { if (m.status === "draf" && !p.length) throw new Error("Tambahkan minimal satu video atau pelajaran dulu."); await ambil(db.from("data_modul").update({ status: m.status === "tayang" ? "draf" : "tayang" }).eq("id", m.id)); toast(m.status === "tayang" ? "Modul disembunyikan" : "Modul sudah tayang"); tampil(); }, "kecil")),
+    h("div.baris", {}, lencana("biasa", namaLevel(m.level)), lencana("biasa", "Jalur " + m.jalur), lencana("biasa", "Tahap " + m.tahap), aksesModul(p), capStatus(m)),
+    h("div.judul-panel.anak", {}, h("h2", {}, "Video & pelajaran"), tombol("+ Tambah video", () => formVideo(m, null, p.length + 1), "kecil")),
+    p.length ? h("ul.daftar", {}, p.map((l, i) => h("li", {}, panah("data_video", p, i), h("div.utama", {}, h("b", {}, l.judul), h("small", {}, [l.menit ? l.menit + " menit" : "", l.link_video ? "video" : "", l.tulisan ? "tulisan" : "", l.file_path ? "file" : ""].filter(Boolean).join(", ") || "Belum ada isi")),
+      tombolLink(m, l), lencanaAkses(l.akses), tombol(l.akses === "free" ? "Jadikan PREMIUM" : "Jadikan FREE", async () => { await ambil(db.from("data_video").update({ akses: l.akses === "free" ? "premium" : "free" }).eq("id", l.id)); tampil(); }), tombol("Ubah", () => formVideo(m, l)),
+      tombol("Hapus", () => { yakin("Hapus video?", `"${l.judul}" beserta isi dan progres member di dalamnya akan hilang permanen.`, "Hapus", async () => { await ambil(db.from("data_video").delete().eq("id", l.id)); await hapusMateri([l.file_path].filter(Boolean)); toast("Video dihapus"); tampil(); }); }, "garis.kecil.bahaya")))) : h("p.redup.hampa", {}, "Belum ada video."),
+    h("div.judul-panel.anak", { id: "quiz" }, h("div", {}, h("h2", {}, "Quiz"), h("p.redup", {}, "Dikerjakan setelah semua pelajaran selesai. Lulus minimal 70, lalu tahap berikutnya terbuka." + (hasil.length ? ` ${hasil.filter(x => x.lulus).length} dari ${hasil.length} member yang mencoba sudah lulus.` : ""))), tombol("+ Tambah soal", () => formSoal(m, null, q.length + 1, p), "kecil")),
+    q.length ? h("ul.daftar", {}, q.map((s, i) => h("li", {}, panah("data_quiz", q.map(x => ({ ...x, judul: x.pertanyaan })), i), h("div.utama", {}, h("b", {}, s.pertanyaan), h("small", {}, `Jawaban ${s.jawaban}: ${s["pilihan_" + s.jawaban.toLowerCase()]}`)), tombol("Ubah", () => formSoal(m, s, 0, p)),
+      tombol("Hapus", () => { yakin("Hapus soal?", `"${s.pertanyaan}" akan hilang permanen.`, "Hapus", async () => { await ambil(db.from("data_quiz").delete().eq("id", s.id)); toast("Soal dihapus"); tampil(); }); }, "garis.kecil.bahaya")))) : h("p.redup.hampa", {}, "Belum ada soal. Tanpa quiz, tahap berikutnya terbuka setelah semua pelajaran selesai."),
+    h("div.bahaya-zona", {}, tombol("Hapus modul ini", () => { yakin("Hapus modul?", `"${m.judul}" dan ${p.length} isinya akan hilang permanen. Kalau hanya ingin menyembunyikan, pakai Jadikan draf.`, "Hapus modul", async () => { await ambil(db.from("data_modul").delete().eq("id", m.id)); await hapusMateri(p.map(x => x.file_path).filter(Boolean)); location.hash = "modul"; toast("Modul dihapus"); }); }, "garis.kecil.bahaya"))];
+}
+function formSoal(m, s, urutan, video) {
+  const t = h("textarea", { required: true, maxlength: 400, value: s?.pertanyaan || "" }), k = pilih(s?.jawaban || "A", ["A", "B", "C", "D"].map(x => [x, "Pilihan " + x])), alasan = h("textarea", { maxlength: 400, value: s?.penjelasan || "" });
+  const p = ["a", "b", "c", "d"].map((x, i) => h("input", { required: i < 2, maxlength: 200, value: s?.["pilihan_" + x] || "" }));
+  const campur = video.some(v => v.akses === "free") && video.some(v => v.akses === "premium");
+  dialog(s ? "Ubah soal" : "Soal baru", [campur ? h("p.catatan", {}, "Member FREE juga mengerjakan quiz ini. Tanyakan hal yang ada di pelajaran FREE saja.") : null, kolom("Pertanyaan", t),
+    p.map((el, i) => kolom("Pilihan " + "ABCD"[i] + (i > 1 ? " (opsional)" : ""), el)), kolom("Jawaban yang benar", k), kolom("Penjelasan (opsional)", alasan, "Muncul setelah member lulus.")], "Simpan", async () => {
+    const [a, b, c, d] = p.map(x => x.value.trim());
+    if (!{ A: a, B: b, C: c, D: d }[k.value]) throw new Error("Pilihan " + k.value + " masih kosong, jadi tidak bisa menjadi jawaban.");
+    const data = { pertanyaan: t.value.trim(), pilihan_a: a, pilihan_b: b, pilihan_c: c, pilihan_d: d, jawaban: k.value, penjelasan: alasan.value.trim() };
+    await ambil(s ? db.from("data_quiz").update(data).eq("id", s.id) : db.from("data_quiz").insert({ ...data, modul_id: m.id, urutan }));
+    toast("Soal tersimpan"); tampil();
+  });
+}
+function formVideo(m, l, urutan, keLink) {
+  const c = l || {};
+  const t = h("input", { required: true, maxlength: 140, value: c.judul || "" }), menit = h("input", { type: "number", min: 0, max: 999, value: c.menit || "" }), v = h("input", { type: "url", placeholder: "https://youtu.be/...", value: c.link_video || "" });
+  const a = pilih(c.akses || "premium", [["free", "FREE: semua yang punya akun"], ["premium", "PREMIUM: khusus yang sudah bayar"]]);
+  const b = h("textarea.besar", { value: c.tulisan || "" }), pratinjau = h("div.tulisan.pratinjau", { hidden: true }), f = h("input", { type: "file" }), buang = centang("Hapus file yang sekarang", false);
+  const lihat = h("button.tautan", { type: "button", onclick: () => { pratinjau.hidden = !pratinjau.hidden; lihat.textContent = pratinjau.hidden ? "Lihat hasil tulisan" : "Tutup hasil tulisan"; pratinjau.replaceChildren(...tulisan(b.value)); } }, "Lihat hasil tulisan");
+  b.oninput = () => { if (!pratinjau.hidden) pratinjau.replaceChildren(...tulisan(b.value)); };
+  /* Contoh tampilan langsung setelah link ditempel */
+  const layar = h("div.cek-link", { role: "status" });
+  const cekLink = () => {
+    const u = v.value.trim(), el = u && video(u), kenal = el && (el.querySelector("iframe") || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u));
+    layar.replaceChildren(...!u ? [] : kenal ? [h("p.petunjuk", {}, "Link terbaca. Coba putar di bawah ini:"), el] : [h("p.salah-teks", {}, "Link ini bukan link video yang dikenali. Pakai link video YouTube, Vimeo, Google Drive (file), atau file .mp4.")]);
+    return !u || kenal;
+  };
+  v.oninput = cekLink; cekLink();
+  const jendela = dialog(l ? "Ubah video" : "Video baru", [kolom("Judul", t), kolom("Link video", v, "Tempel link YouTube (Tidak publik/Unlisted), Vimeo, atau Google Drive. Boleh kosong kalau hanya tulisan."), layar, h("div.dua", {}, kolom("Status", a), kolom("Durasi (menit)", menit)),
+    h("div", {}, kolom("Tulisan", b, "Format: ## judul, **tebal**, - daftar, > kutipan, [teks](https://tautan). Baris kosong memisahkan paragraf."), lihat), pratinjau,
+    kolom("File materi (PDF, gambar, dll)", f, c.file_path ? "Sekarang: " + (c.file_nama || "file") + ". Pilih file baru untuk mengganti." : "Maksimal 50 MB. Hanya terbuka untuk member yang berhak."), c.file_path ? buang.el : null], "Simpan", async () => {
+    if (!cekLink()) throw new Error("Periksa lagi link videonya.");
+    let jalur = c.file_path || "", nama = c.file_nama || "";
+    const file = f.files[0];
+    if (file) {
+      if (file.size > 50 * 1048576) throw new Error("File lebih dari 50 MB. Kecilkan dulu, atau unggah video ke YouTube.");
+      const baru = `${m.id}/${crypto.randomUUID()}${(file.name.match(/\.[a-z0-9]{1,8}$/i) || [""])[0].toLowerCase()}`;
+      await ambil(db.storage.from("materi").upload(baru, file, { contentType: file.type || "application/octet-stream" }));
+      jalur = baru; nama = file.name;
+    } else if (buang.i.checked) jalur = nama = "";
+    const data = { judul: t.value.trim(), menit: +menit.value || 0, akses: a.value, link_video: v.value.trim(), tulisan: b.value.trim(), file_path: jalur, file_nama: nama };
+    try { await ambil(l ? db.from("data_video").update(data).eq("id", l.id) : db.from("data_video").insert({ ...data, modul_id: m.id, urutan })); }
+    catch (e) { if (file) await hapusMateri([jalur]); throw e; }
+    if (c.file_path && c.file_path !== jalur) await hapusMateri([c.file_path]);
+    toast(l ? "Video tersimpan" : "Video ditambahkan"); tampil();
+  });
+  jendela.addEventListener("close", () => layar.replaceChildren()); // videonya ikut berhenti
+  if (keLink) v.focus();
+}
+
+/* ---------- Best Member, Event, Pengumuman: pola yang sama ---------- */
+const isoLokal = t => t ? new Date(new Date(t) - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
+const UNTUK = [["semua", "Semua member"], ["premium", "Khusus PREMIUM"]];
+const KELOLA = {
+  best_member: { judul: "Best Member", ket: "Member pilihan yang tampil di halaman depan. Yang paling atas mendapat kartu besar.", satu: "Best Member", nama: "nama_discord", urut: q => q.order("urutan").order("dibuat_pada", { ascending: false }), geser: true,
+    bidang: [["nama_discord", "Nama Discord", "wajib"], ["gelar", "Gelar, contoh: Member paling aktif"], ["usaha", "Usaha atau kegiatan, contoh: PT Software House"], ["periode", "Periode, contoh: Januari 2027"], ["cerita", "Kenapa ia terpilih", "panjang"], ["tautan", "Link usahanya (opsional)", "tautan"], ["foto", "Foto (opsional)", "gambar"], ["tampil", "Tampilkan di website", "centang"]],
+    kecil: b => [b.gelar, b.usaha].filter(Boolean).join(", ") || "-", cap: b => lencana(b.tampil ? "hijau" : "menunggu", b.tampil ? "Tampil" : "Disembunyikan") },
+  data_event: { judul: "Event", ket: "Jadwal acara. Muncul di dashboard member, dan di halaman depan kalau untuk semua.", satu: "event", nama: "judul", urut: q => q.order("waktu_mulai", { ascending: false }),
+    bidang: [["judul", "Nama acara", "wajib"], ["waktu_mulai", "Waktu mulai", "waktu"], ["tempat", "Tempat, contoh: Discord BTI"], ["keterangan", "Keterangan", "panjang"], ["tautan", "Link acara (opsional)", "tautan"], ["untuk", "Untuk siapa", UNTUK]],
+    kecil: b => jam(b.waktu_mulai) + ", " + b.tempat, cap: b => [new Date(b.waktu_mulai) < new Date() ? lencana("biasa", "Sudah lewat") : null, b.untuk === "premium" ? lencanaAkses("premium") : null] },
+  pengumuman: { judul: "Pengumuman", ket: "Muncul di dashboard member.", satu: "pengumuman", nama: "judul", urut: q => q.order("dibuat_pada", { ascending: false }),
+    bidang: [["judul", "Judul", "wajib"], ["isi", "Isi", "panjang"], ["untuk", "Untuk siapa", UNTUK]], kecil: b => tanggal(b.dibuat_pada), cap: b => b.untuk === "premium" ? lencanaAkses("premium") : lencana("biasa", "Semua member") }
+};
+const kelola = tabelNama => async () => {
+  const K = KELOLA[tabelNama], d = await ambil(K.urut(db.from(tabelNama).select("*")));
+  const form = b => {
+    const isian = K.bidang.map(([k, label, jenis]) => {
+      if (jenis === "gambar") { const g = kolomGambar(label, b?.[k]); return [k, g.el, g.nilai]; }
+      if (jenis === "centang") { const c = centang(label, b?.[k] ?? true); return [k, c.el, () => c.i.checked]; }
+      if (Array.isArray(jenis)) { const s = pilih(b?.[k] || jenis[0][0], jenis); return [k, kolom(label, s), () => s.value]; }
+      const el = jenis === "panjang" ? h("textarea", { maxlength: 1500, value: b?.[k] || "" }) : h("input", { type: { waktu: "datetime-local", tautan: "url" }[jenis] || "text", maxlength: 200, required: jenis === "wajib" || jenis === "waktu", value: jenis === "waktu" ? isoLokal(b?.[k]) : b?.[k] ?? (k === "tempat" ? "Discord BTI" : "") });
+      return [k, kolom(label, el), () => jenis === "waktu" ? new Date(el.value).toISOString() : el.value.trim()];
+    });
+    dialog((b ? "Ubah " : "Tambah ") + K.satu, isian.map(x => x[1]), "Simpan", async () => {
+      const data = Object.fromEntries(isian.map(([k, , nilai]) => [k, nilai()]));
+      await ambil(b ? db.from(tabelNama).update(data).eq("id", b.id) : db.from(tabelNama).insert(K.geser ? { ...data, urutan: d.length + 1 } : data));
+      toast(K.judul + " tersimpan"); tampil();
+    });
+  };
+  return [judul(K.judul, K.ket, tombol("Tambah " + K.satu, () => form(), "kecil")),
+    d.length ? h("ul.daftar", {}, d.map((b, i) => h("li", {}, K.geser ? panah(tabelNama, d, i) : null, h("div.utama", {}, h("b", {}, b[K.nama]), h("small", {}, K.kecil(b))), K.cap(b), tombol("Ubah", () => form(b)),
+      tombol("Hapus", () => { yakin("Hapus " + K.satu + "?", `"${b[K.nama]}" akan hilang permanen.`, "Hapus", async () => { await ambil(db.from(tabelNama).delete().eq("id", b.id)); toast("Terhapus"); tampil(); }); }, "garis.kecil.bahaya")))) : h("p.redup.hampa", {}, "Belum ada data.")];
+};
+
+/* ---------- Isi web ---------- */
+// [nama kolom, label, jenis]. Jenis: teks, panjang, gambar, angka, tautan, atau daftar pilihan
+const SKEMA = {
+  tampilan: ["Latar", [["latar", "Foto latar belakang (kosong = hitam polos)", "gambar"], ["gelap", "Seberapa gelap fotonya, 30 sampai 95", "angka"], ["grafik", "Grafik candlestick di halaman depan", [["ya", "Tampilkan"], ["tidak", "Sembunyikan"]]]]],
+  hero: ["Bagian atas", [["judul", "Judul putih"], ["judul_terang", "Judul perak"], ["isi", "Kalimat pembuka", "panjang"], ["video_url", "Tautan video perkenalan (opsional)", "tautan"]]],
+  visi: ["Visi", [["judul", "Judul"], ["isi", "Isi", "panjang"]]],
+  misi: ["Misi", [["judul", "Judul"], ["isi", "Isi", "panjang"]], "misi"],
+  manfaat: ["Manfaat", [["judul", "Judul"], ["isi", "Isi", "panjang"]], "manfaat"],
+  founder: ["Founder", [["nama", "Nama"], ["jabatan", "Jabatan", "panjang"], ["surat", "Surat di halaman depan", "panjang"], ["tentang", "Profil & disclaimer lengkap", "panjang"], ["foto_1", "Foto utama", "gambar"], ["foto_2", "Foto kedua", "gambar"], ["foto_3", "Foto ketiga", "gambar"]]],
+  tim: ["Tim", [["nama", "Nama"], ["peran", "Peran"], ["ringkas", "Ringkasan", "panjang"], ["bio", "Bio lengkap", "panjang"], ["foto", "Foto", "gambar"]], "anggota"],
+  testimoni: ["Testimoni", [["nama", "Nama"], ["isi", "Testimoni", "panjang"], ["foto", "Tangkapan layar (opsional)", "gambar"]], "testimoni"],
+  harga: ["Harga", [["dasar", "Harga premium (rupiah)", "angka"]]],
+  faq: ["Tanya jawab", [["tanya", "Pertanyaan"], ["jawab", "Jawaban", "panjang"]], "pertanyaan"],
+  kontak: ["Kontak", [["wa_1", "WhatsApp admin 1"], ["wa_2", "WhatsApp admin 2"], ["discord_admin", "Username Discord admin"], ["discord_undangan", "Tautan undangan Discord", "tautan"]]],
+  kutipan: ["Kutipan kaki", [["isi", "Kutipan"]], "kutipan"]
+};
+async function web(kunci = "hero") {
+  if (!SKEMA[kunci]) kunci = "hero";
+  const [nama, bidang, satuan] = SKEMA[kunci];
+  const baris = await ambil(db.from("isi_website").select("isi").eq("bagian", kunci).maybeSingle());
+  const nilai = structuredClone(baris?.isi ?? KONTEN_AWAL[kunci]);
+  const ubah = () => { belumSimpan = true; };
+  const bidangEl = data => bidang.map(([k, label, jenis]) => {
+    if (jenis === "gambar") return kolomGambar(label, data[k], v => { data[k] = v; ubah(); }).el;
+    if (Array.isArray(jenis)) { const s = pilih(data[k] || jenis[0][0], jenis); s.onchange = () => { data[k] = s.value; ubah(); }; return kolom(label, s); }
+    const el = jenis === "panjang" ? h("textarea", { value: data[k] ?? "" }) : h("input", { type: { angka: "number", tautan: "url" }[jenis] || "text", min: jenis === "angka" ? 0 : null, required: jenis === "angka", value: data[k] ?? "" });
+    el.oninput = () => { data[k] = jenis === "angka" ? Math.round(+el.value) : el.value; ubah(); };
+    return kolom(label, el);
+  });
+  const badan = h("div.butir-butir");
+  const gambar = () => badan.replaceChildren(...(satuan ? [...nilai.map((d, i) => {
+    const pindah = a => { [nilai[i], nilai[i + a]] = [nilai[i + a], nilai[i]]; ubah(); gambar(); };
+    const naik = h("button", { type: "button", "aria-label": "Naikkan", onclick: () => pindah(-1) }, "↑"), turun = h("button", { type: "button", "aria-label": "Turunkan", onclick: () => pindah(1) }, "↓");
+    naik.disabled = !i; turun.disabled = i === nilai.length - 1;
+    return h("fieldset", {}, h("legend", {}, `${i + 1}. ${d[bidang[0][0]] || "Baru"}`.slice(0, 60)), h("div.baris", {}, h("span.panah", {}, naik, turun), h("button.tautan.bahaya", { type: "button", onclick: () => { nilai.splice(i, 1); ubah(); gambar(); } }, "Hapus")), bidangEl(d));
+  }), h("button.btn.garis.kecil", { type: "button", onclick: () => { nilai.push(Object.fromEntries(bidang.map(([k]) => [k, ""]))); ubah(); gambar(); $("fieldset:last-of-type input, fieldset:last-of-type textarea", badan)?.focus(); } }, "Tambah " + satuan)] : bidangEl(nilai)));
+  gambar();
+  const simpan = h("button.btn", { type: "submit" }, "Simpan perubahan");
+  return [judul("Isi website", "Perubahan langsung tampil di halaman depan.", h("a.btn.garis.kecil", { href: "index.html", target: "_blank" }, "Lihat web")),
+    h("nav.pil", { "aria-label": "Bagian web" }, Object.entries(SKEMA).map(([k, [t]]) => h("a", { href: "#web/" + k, "aria-current": k === kunci ? "page" : null }, t))),
+    h("form.kartu", { onsubmit: e => { e.preventDefault(); proses(simpan, "Menyimpan...", async () => { await ambil(db.from("isi_website").upsert({ bagian: kunci, isi: nilai, diubah_pada: new Date().toISOString() })); belumSimpan = false; toast(nama + " tersimpan"); }); } }, h("h2", {}, nama), badan, h("div.simpan", {}, simpan))];
+}
+
+/* ---------- Kode referral ---------- */
+async function kode() {
+  const [daftar, order] = await Promise.all([ambil(db.from("kode_referral").select("*").order("dibuat_pada").order("kode")), semuaOrder()]);
+  const form = () => {
+    const k = h("input", { required: true, maxlength: 40, autocapitalize: "characters" }), p = h("input", { type: "number", required: true, min: 1, value: 5000 }), c = h("input", { maxlength: 120, placeholder: "contoh: kode milik Clyton" });
+    dialog("Kode baru", [kolom("Kode", k), kolom("Potongan (rupiah)", p), kolom("Keterangan (opsional)", c)], "Simpan", async () => {
+      const baru = k.value.trim().toUpperCase();
+      if (daftar.some(x => x.kode === baru)) throw new Error("Kode ini sudah ada.");
+      await ambil(db.from("kode_referral").insert({ kode: baru, potongan: +p.value, keterangan: c.value.trim() })); toast("Kode ditambahkan"); tampil();
+    });
+  };
+  return [judul("Kode referral", "Kode tidak terlihat oleh member, hanya bisa dicek satu per satu.", tombol("Tambah kode", form, "kecil")),
+    tabel(["Kode", "Potongan", "Dipakai", "Status", ""], daftar.map(k => { const o = order.filter(x => x.kode_referral === k.kode); return [h("div", {}, h("b", {}, k.kode), k.keterangan ? h("small", {}, k.keterangan) : null), rupiah(k.potongan), h("div", {}, o.length + " order", h("small", {}, o.filter(x => x.status === "lunas").length + " lunas")), lencana(k.aktif ? "hijau" : "biasa", k.aktif ? "Aktif" : "Mati"), h("div.baris", {}, tombol(k.aktif ? "Matikan" : "Aktifkan", async () => { await ambil(db.from("kode_referral").update({ aktif: !k.aktif }).eq("kode", k.kode)); tampil(); }),
+      tombol("Hapus", () => { yakin("Hapus kode?", `Kode ${k.kode} tidak bisa dipakai lagi. Order lama tetap tersimpan.`, "Hapus", async () => { await ambil(db.from("kode_referral").delete().eq("kode", k.kode)); tampil(); }); }, "garis.kecil.bahaya"))]; }), "Belum ada kode.")];
+}
+
+/* ---------- Kerangka ---------- */
+const TAB = { ringkasan: ["Ringkasan", ringkasan], member: ["Data member", member], order: ["Order BTI", pesanan], modul: ["Modul & video", modul], best: ["Best Member", kelola("best_member")], event: ["Event", kelola("data_event")], pengumuman: ["Pengumuman", kelola("pengumuman")], web: ["Isi website", web], kode: ["Kode referral", kode] };
+const samping = h("nav.samping", { "aria-label": "Menu admin" });
+async function tampil() {
+  const { count: tunggu } = await db.from("order_bti").select("order_id", { count: "exact", head: true }).eq("status", "menunggu");
+  const no = ++noTampil, [awal, sub, bagian] = location.hash.slice(1).split("/"), nama = TAB[awal] ? awal : "ringkasan";
+  samping.replaceChildren(...Object.entries(TAB).map(([k, [t]]) => h("a", { href: "#" + k, "aria-current": k === nama ? "page" : null }, t, k === "order" && tunggu ? h("span.jumlah", { title: "Order menunggu" }, tunggu) : null)));
+  const kini = $("[aria-current]", samping);
+  samping.scrollLeft = kini.offsetLeft - 20;
+  if (isi.dataset.di !== location.hash) isi.replaceChildren(h("div.memuat", { role: "status", "aria-label": "Memuat" }));
+  try {
+    const anak = await TAB[nama][1](sub);
+    if (no !== noTampil) return;
+    isi.replaceChildren(...anak.flat().filter(Boolean));
+  } catch (e) { if (no === noTampil) isi.replaceChildren(kosong("Gagal memuat", e.message, h("button.btn", { onclick: tampil }, "Coba lagi"))); return; }
+  if (bagian && isi.dataset.di !== location.hash) document.getElementById(bagian)?.scrollIntoView({ behavior: "instant" });
+  isi.dataset.di = location.hash;
+}
+let hashKini = location.hash;
+addEventListener("hashchange", () => {
+  if (location.hash === hashKini) return;
+  if (belumSimpan && !confirm("Perubahan isi web belum disimpan. Tinggalkan?")) { history.replaceState(null, "", hashKini || "#ringkasan"); return; }
+  belumSimpan = false; hashKini = location.hash;
+  document.querySelectorAll("dialog").forEach(d => d.close());
+  tampil(); scrollTo({ top: 0, behavior: "instant" });
+});
+addEventListener("beforeunload", e => { if (belumSimpan) e.preventDefault(); });
+
+(async () => {
+  aku = await wajibMasuk(utama);
+  if (!aku) return;
+  if (!aku.admin) return utama.replaceChildren(kosong("Khusus admin", "Akun ini tidak punya akses ke halaman pengelola.", h("a.btn", { href: "akun.html" }, "Dashboard")));
+  utama.replaceChildren(h("div.in.ruang-admin", {}, samping, isi));
+  tampil();
+})();
