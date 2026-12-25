@@ -1,6 +1,7 @@
 // Katalog modul (modul.html) dan ruang belajar (modul.html?m=...&p=...)
 import { db, siap, ambil, ambilSemua, saya, konten, katalog, tahapnya, penghalang } from "./db.js";
-import { $, h, tenang, transisi, JALUR, KET_LEVEL, namaLevel, toast, proses, tulisan, video, sampul, lencana, lencanaAkses, aksesModul, kartuModul, kepala, kaki, kosong, munculkan } from "./ui.js";
+import { mainQuiz, rayakan } from "./quiz.js";
+import { $, h, transisi, JALUR, KET_LEVEL, namaLevel, toast, proses, tulisan, video, sampul, lencana, lencanaAkses, aksesModul, kartuModul, kepala, kaki, kosong, munculkan } from "./ui.js";
 
 const utama = $("#utama");
 let aku = null, selesai = new Set();
@@ -34,14 +35,6 @@ async function halamanKatalog() {
     h("div.alat-saring", {}, pil("akses", "Status", [["", "Semua"], ["free", "FREE"], ["premium", "PREMIUM"]]), pil("jalur", "Jalur", [["", "Semua jalur"], ...JALUR.map(j => [j, j])]), cari), badan));
   gambar();
   if (/^#level-[123]$/.test(location.hash)) $(location.hash)?.scrollIntoView({ behavior: "instant" });
-}
-
-/* Percikan perak saat satu modul tamat */
-function rayakan() {
-  if (tenang) return;
-  const el = h("div.percik", { "aria-hidden": "true" }, Array.from({ length: 36 }, (_, i) => h("i", { style: `--a:${i * 10}deg;--j:${120 + Math.random() * 200}px;--w:${.7 + Math.random() * .6}s` })));
-  document.body.append(el);
-  setTimeout(() => el.remove(), 1600);
 }
 
 /* ---------- Ruang belajar ---------- */
@@ -89,7 +82,7 @@ async function ruang(id) {
         h("p", {}, `Selesaikan dulu ${halang.level === m.level ? "" : namaLevel(halang.level) + ", "}Tahap ${halang.tahap}: ${halang.judul}${halang.soal ? ", termasuk quiz-nya" : ""}. ${premi ? "Tahap itu berisi materi PREMIUM." : "Setelah lulus, modul ini langsung terbuka."}`),
         h("div.baris", {}, h("a.btn", { href: "modul.html?m=" + halang.id }, "Buka Tahap " + halang.tahap), premi ? h("a.btn.garis", { href: "akun.html#membership" }, "Upgrade ke PREMIUM") : null))));
     }
-    if (l === QUIZ) return bukaQuiz(no);
+    if (l === QUIZ) return bukaQuiz();
     if (!boleh(l)) {
       const ke = "masuk.html?ke=" + encodeURIComponent(`modul.html?m=${m.id}&p=${l.id}`);
       return layar.replaceChildren(h("div.terkunci", {}, sampul(m), h("div", {}, h("div.baris", {}, lencanaAkses(l.akses)), h("h2", {}, l.judul),
@@ -125,49 +118,19 @@ async function ruang(id) {
       h("div.baris.navigasi", {}, sebelum ? h("button.btn.garis", { type: "button", onclick: () => pindah(sebelum) }, "Sebelumnya") : null, tandai, sesudah || null)].filter(Boolean));
   }
 
-  /* Quiz: soal datang tanpa kunci jawaban, dinilai database, lulus minimal 70 */
-  async function bukaQuiz(no, ulang) {
-    const kepalaQuiz = (...isi) => [h("div.baris", {}, lencana("biasa", "Tahap " + m.tahap), lencana("biasa", m.soal + " soal"), lencana("biasa", "Lulus minimal 70")), h("h2", {}, "Quiz: " + m.judul), ...isi];
-    if (!aku) return layar.replaceChildren(...kepalaQuiz(h("p.redup", {}, "Log in dulu untuk belajar dan mengerjakan quiz."), h("div.baris", {}, h("a.btn", { href: "masuk.html?ke=" + encodeURIComponent("modul.html?m=" + m.id) }, "Log in"))));
-    if (m.lulus && !ulang) {
-      const x = modulLanjut();
-      return layar.replaceChildren(...kepalaQuiz(h("div.hasil.lulus", {}, h("b", {}, m.nilai), h("div", {}, h("h3", {}, "Kamu sudah lulus"), h("p", {}, x ? "Tahap berikutnya sudah terbuka." : "Ini tahap terakhir di jalur " + m.jalur + " untuk saat ini."))),
-        h("div.baris", {}, x ? tombolTahap(x) : h("a.btn", { href: "modul.html" }, "Lihat semua modul"), h("button.btn.garis", { type: "button", onclick: () => bukaQuiz(++noMuat, true) }, "Kerjakan lagi"))));
-    }
+  /* Kartu pembuka quiz. Permainannya sendiri ada di quiz.js */
+  function bukaQuiz() {
+    const kartu = (judul, isi, ...aksi) => layar.replaceChildren(h("div.kartu.mulai-kuis", {}, h("div.baris", {}, lencana("biasa", "Tahap " + m.tahap), lencana("biasa", m.soal + " soal"), lencana("biasa", "Lulus minimal 70")), h("h2", {}, judul), h("p.redup", {}, isi), h("div.baris", {}, aksi)));
+    if (!aku) return kartu("Quiz: " + m.judul, "Log in dulu untuk belajar dan mengerjakan quiz.", h("a.btn", { href: "masuk.html?ke=" + encodeURIComponent("modul.html?m=" + m.id) }, "Log in"));
     if (!aku.admin && !m.lulus && !tuntas()) {
       const sisa = m.video.filter(l => boleh(l) && !selesai.has(l.id));
-      return layar.replaceChildren(...kepalaQuiz(h("p", {}, sisa.length ? `Quiz terbuka setelah pelajarannya selesai. Tinggal ${sisa.length} lagi.` : "Materi di modul ini khusus member PREMIUM. Quiz terbuka setelah kamu mempelajarinya."),
-        h("div.baris", {}, sisa.length ? h("button.btn", { type: "button", onclick: () => pindah(sisa[0]) }, "Lanjut belajar") : h("a.btn", { href: "akun.html#membership" }, "Upgrade ke PREMIUM"))));
+      return kartu("Quiz: " + m.judul, sisa.length ? `Quiz terbuka setelah pelajarannya selesai. Tinggal ${sisa.length} lagi.` : "Materi di modul ini khusus member PREMIUM. Quiz terbuka setelah kamu mempelajarinya.",
+        sisa.length ? h("button.btn", { type: "button", onclick: () => pindah(sisa[0]) }, "Lanjut belajar") : h("a.btn", { href: "akun.html#membership" }, "Upgrade ke PREMIUM"));
     }
-    layar.replaceChildren(h("div.memuat", { role: "status", "aria-label": "Memuat" }));
-    let soal;
-    try { soal = await ambil(db.rpc("ambil_quiz", { p_modul: m.id })); }
-    catch (e) { if (no === noMuat) layar.replaceChildren(kosong("Gagal memuat quiz", e.message, h("button.btn", { onclick: () => buka(QUIZ) }, "Coba lagi"))); return; }
-    if (no !== noMuat) return;
-    const kotak = soal.map((q, i) => h("fieldset.soal", { "data-id": q.id }, h("legend", {}, `${i + 1}. ${q.pertanyaan}`), ["A", "B", "C", "D"].filter(x => q["pilihan_" + x.toLowerCase()]).map(x =>
-      h("label", { "data-huruf": x }, h("input", { type: "radio", name: q.id, value: x, required: true }), h("b", {}, x), h("span", {}, q["pilihan_" + x.toLowerCase()])))));
-    const kirim = h("button.btn", { type: "submit" }, "Kirim jawaban"), salah = h("p.salah-teks", { role: "alert", hidden: true }), hasil = h("div", { role: "status" });
-    const kaki = h("div.baris.navigasi", {}, kirim);
-    const form = h("form.quiz", { onsubmit: e => { e.preventDefault(); proses(kirim, "Menilai...", async () => {
-      const r = await ambil(db.rpc("kirim_quiz", { p_modul: m.id, p_jawaban: Object.fromEntries(new FormData(form)) }));
-      m.nilai = Math.max(m.nilai || 0, r.nilai); m.lulus ||= r.lulus;
-      if (no !== noMuat) return segarkan();
-      const nilai = new Map(r.soal.map(x => [x.id, x]));
-      kotak.forEach(k => {
-        const x = nilai.get(k.dataset.id);
-        k.disabled = true; k.classList.add(x.benar ? "benar" : "salah");
-        if (x.jawaban) k.querySelector(`[data-huruf="${x.jawaban}"]`).classList.add("kunci");
-        k.append(h("p.alasan", {}, h("b", {}, x.benar ? "Benar. " : "Belum tepat. "), x.penjelasan || ""));
-      });
-      const x = modulLanjut(), ulangi = () => h("button.btn" + (r.lulus ? ".garis" : ""), { type: "button", onclick: () => { bukaQuiz(++noMuat, true); layar.scrollIntoView(); } }, r.lulus ? "Kerjakan lagi" : "Coba lagi");
-      const aksi = () => [r.lulus ? x ? tombolTahap(x) : h("a.btn", { href: "modul.html" }, "Lihat semua modul") : ulangi(), r.lulus ? null : h("button.btn.garis", { type: "button", onclick: () => pindah(m.video[0]) }, "Pelajari lagi")].filter(Boolean);
-      hasil.replaceChildren(h("div.hasil" + (r.lulus ? ".lulus" : ""), {}, h("b", {}, r.nilai), h("div", {}, h("h3", {}, r.lulus ? "Lulus! Kerja bagus." : "Belum lulus, coba sekali lagi"),
-        h("p", {}, `${r.benar} dari ${r.jumlah} jawaban benar. ` + (r.lulus ? x ? `Tahap berikutnya terbuka: ${x.judul}.` : "Kamu menamatkan tahap terakhir di jalur ini." : "Butuh nilai minimal 70. Soal yang belum tepat ditandai di bawah.")), h("div.baris", {}, aksi()))));
-      kaki.replaceChildren(...aksi());
-      segarkan(); layar.scrollIntoView();
-      if (r.lulus) rayakan();
-    }, salah); } }, kotak, salah, kaki);
-    layar.replaceChildren(...kepalaQuiz(hasil, form));
+    const x = modulLanjut(), lanjut = () => x ? tombolTahap(x) : h("a.btn", { href: "modul.html" }, "Lihat semua modul");
+    const main = teks => h("button.btn" + (m.lulus ? ".garis" : ""), { type: "button", onclick: () => mainQuiz(m, { lanjut, saatNilai: r => { m.nilai = Math.max(m.nilai || 0, r.nilai); m.lulus ||= r.lulus; segarkan(); if (sekarang === QUIZ) bukaQuiz(); } }) }, teks);
+    if (m.lulus) return kartu("Kamu sudah lulus", `Nilai terbaikmu ${m.nilai ?? "-"}. ` + (x ? "Tahap berikutnya sudah terbuka." : "Ini tahap terakhir di jalur " + m.jalur + " untuk saat ini."), lanjut(), main("Main lagi"));
+    kartu("Siap uji pemahamanmu?", "Satu soal sekali tampil, dan jawabannya langsung ketahuan. Tidak ada batas waktu, dan boleh diulang." + (m.nilai === null ? "" : ` Nilai terbaikmu sejauh ini ${m.nilai}.`), main("Mulai quiz"));
   }
 
   utama.replaceChildren(h("div.in.halaman", {}, h("a.kembali", { href: "modul.html" }, "Semua modul"),

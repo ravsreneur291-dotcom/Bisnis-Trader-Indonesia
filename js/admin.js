@@ -263,22 +263,48 @@ async function editorModul(id) {
     p.length ? h("ul.daftar", {}, p.map((l, i) => h("li", {}, panah("data_video", p, i), h("div.utama", {}, h("b", {}, l.judul), h("small", {}, [l.menit ? l.menit + " menit" : "", l.link_video ? "video" : "", l.tulisan ? "tulisan" : "", l.file_path ? "file" : ""].filter(Boolean).join(", ") || "Belum ada isi")),
       tombolLink(m, l), lencanaAkses(l.akses), tombol(l.akses === "free" ? "Jadikan PREMIUM" : "Jadikan FREE", async () => { await ambil(db.from("data_video").update({ akses: l.akses === "free" ? "premium" : "free" }).eq("id", l.id)); tampil(); }), tombol("Ubah", () => formVideo(m, l)),
       tombol("Hapus", () => { yakin("Hapus video?", `"${l.judul}" beserta isi dan progres member di dalamnya akan hilang permanen.`, "Hapus", async () => { await ambil(db.from("data_video").delete().eq("id", l.id)); await hapusMateri([l.file_path].filter(Boolean)); toast("Video dihapus"); tampil(); }); }, "garis.kecil.bahaya")))) : h("p.redup.hampa", {}, "Belum ada video."),
-    h("div.judul-panel.anak", { id: "quiz" }, h("div", {}, h("h2", {}, "Quiz"), h("p.redup", {}, "Dikerjakan setelah semua pelajaran selesai. Lulus minimal 70, lalu tahap berikutnya terbuka." + (hasil.length ? ` ${hasil.filter(x => x.lulus).length} dari ${hasil.length} member yang mencoba sudah lulus.` : ""))), tombol("+ Tambah soal", () => formSoal(m, null, q.length + 1, p), "kecil")),
-    q.length ? h("ul.daftar", {}, q.map((s, i) => h("li", {}, panah("data_quiz", q.map(x => ({ ...x, judul: x.pertanyaan })), i), h("div.utama", {}, h("b", {}, s.pertanyaan), h("small", {}, `Jawaban ${s.jawaban}: ${s["pilihan_" + s.jawaban.toLowerCase()]}`)), tombol("Ubah", () => formSoal(m, s, 0, p)),
+    h("div.judul-panel.anak", { id: "quiz" }, h("div", {}, h("h2", {}, "Quiz"), h("p.redup", {}, "Member memainkannya setelah pelajaran selesai. Nilai minimal 70 untuk lulus. Buat 5 sampai 8 soal." + (hasil.length ? ` ${hasil.filter(x => x.lulus).length} dari ${hasil.length} member yang mencoba sudah lulus.` : ""))), q.length && p.length ? h("a.btn.garis.kecil", { href: `modul.html?m=${m.id}&p=quiz`, target: "_blank" }, "Coba mainkan") : null, tombol("+ Tambah soal", () => formSoal(m, null, q.length + 1, p), "kecil")),
+    q.length ? h("ul.daftar", {}, q.map((s, i) => h("li", {}, panah("data_quiz", q.map(x => ({ ...x, judul: x.pertanyaan })), i), h("div.utama", {}, h("b", {}, s.pertanyaan), h("small", {}, "Jawaban: " + kunciSoal(s))), lencana("biasa", JENIS_SOAL[s.jenis][0]), tombol("Ubah", () => formSoal(m, s, 0, p)),
       tombol("Hapus", () => { yakin("Hapus soal?", `"${s.pertanyaan}" akan hilang permanen.`, "Hapus", async () => { await ambil(db.from("data_quiz").delete().eq("id", s.id)); toast("Soal dihapus"); tampil(); }); }, "garis.kecil.bahaya")))) : h("p.redup.hampa", {}, "Belum ada soal. Tanpa quiz, tahap berikutnya terbuka setelah semua pelajaran selesai."),
     h("div.bahaya-zona", {}, tombol("Hapus modul ini", () => { yakin("Hapus modul?", `"${m.judul}" dan ${p.length} isinya akan hilang permanen. Kalau hanya ingin menyembunyikan, pakai Jadikan draf.`, "Hapus modul", async () => { await ambil(db.from("data_modul").delete().eq("id", m.id)); await hapusMateri(p.map(x => x.file_path).filter(Boolean)); location.hash = "modul"; toast("Modul dihapus"); }); }, "garis.kecil.bahaya"))];
 }
+/* Formulir soal dibuat mirip layar quiz: kotak warna, ketuk bulatan di jawaban yang benar */
+const JENIS_SOAL = { pilihan: ["Pilihan ganda", "Pilih 1 dari 4"], benar_salah: ["Benar / salah", "Paling cepat dibuat"], urutkan: ["Urutkan", "Susun langkahnya"] };
+const kunciSoal = s => s.jenis === "urutkan" ? [s.pilihan_a, s.pilihan_b, s.pilihan_c, s.pilihan_d].filter(Boolean).join(" → ") : s["pilihan_" + s.jawaban.toLowerCase()];
 function formSoal(m, s, urutan, video) {
-  const t = h("textarea", { required: true, maxlength: 400, value: s?.pertanyaan || "" }), k = pilih(s?.jawaban || "A", ["A", "B", "C", "D"].map(x => [x, "Pilihan " + x])), alasan = h("textarea", { maxlength: 400, value: s?.penjelasan || "" });
-  const p = ["a", "b", "c", "d"].map((x, i) => h("input", { required: i < 2, maxlength: 200, value: s?.["pilihan_" + x] || "" }));
+  let jenis = s?.jenis || "pilihan", benar = s && jenis !== "urutkan" ? s.jawaban : "";
+  const t = h("textarea", { required: true, maxlength: 300, value: s?.pertanyaan || "", placeholder: "contoh: Apa itu support?" }), alasan = h("textarea", { maxlength: 400, value: s?.penjelasan || "" }), g = kolomGambar("Gambar (opsional), misalnya tangkapan layar grafik", s?.gambar);
+  const teks = ["a", "b", "c", "d"].map(x => h("input", { maxlength: 120, value: s && jenis !== "benar_salah" ? s["pilihan_" + x] : "" }));
+  const lagi = centang("Setelah disimpan, langsung buat soal berikutnya", false), badan = h("div.isi-soal");
   const campur = video.some(v => v.akses === "free") && video.some(v => v.akses === "premium");
-  dialog(s ? "Ubah soal" : "Soal baru", [campur ? h("p.catatan", {}, "Member FREE juga mengerjakan quiz ini. Tanyakan hal yang ada di pelajaran FREE saja.") : null, kolom("Pertanyaan", t),
-    p.map((el, i) => kolom("Pilihan " + "ABCD"[i] + (i > 1 ? " (opsional)" : ""), el)), kolom("Jawaban yang benar", k), kolom("Penjelasan (opsional)", alasan, "Muncul setelah member lulus.")], "Simpan", async () => {
-    const [a, b, c, d] = p.map(x => x.value.trim());
-    if (!{ A: a, B: b, C: c, D: d }[k.value]) throw new Error("Pilihan " + k.value + " masih kosong, jadi tidak bisa menjadi jawaban.");
-    const data = { pertanyaan: t.value.trim(), pilihan_a: a, pilihan_b: b, pilihan_c: c, pilihan_d: d, jawaban: k.value, penjelasan: alasan.value.trim() };
+  const bulatan = (x, nama) => h("label.tandai", {}, h("input", { type: "radio", name: "benar", value: x, checked: benar === x, "aria-label": nama + " adalah jawaban yang benar", onchange: () => { benar = x; } }), h("span", {}, "Benar"));
+  const gambar = () => badan.replaceChildren(...jenis === "urutkan" ? [h("p.label", {}, "Langkah-langkahnya"), h("p.petunjuk", {}, "Tulis dari yang pertama sampai terakhir, minimal 3. Website yang mengacak untuk member."), ...teks.map((el, i) => { el.placeholder = i < 3 ? "Langkah " + (i + 1) : "Langkah 4 (boleh kosong)"; el.setAttribute("aria-label", "Langkah " + (i + 1)); return h("div.kotak-isi.w" + (i + 1), {}, h("b", {}, i + 1), el); })]
+    : [h("p.label", {}, "Jawaban"), h("p.petunjuk", {}, jenis === "benar_salah" ? "Klik jawaban yang benar." : "Tulis pilihannya, lalu klik bulatan di jawaban yang benar. Minimal 2 pilihan, dan urutannya diacak otomatis."),
+      ...jenis === "benar_salah" ? ["Benar", "Salah"].map((x, i) => h("label.kotak-isi.w" + (i + 1), {}, h("input", { type: "radio", name: "benar", value: "AB"[i], checked: benar === "AB"[i], onchange: () => { benar = "AB"[i]; } }), h("span", {}, x)))
+        : teks.map((el, i) => { el.placeholder = i < 2 ? "Pilihan " + (i + 1) : "Pilihan " + (i + 1) + " (boleh kosong)"; el.setAttribute("aria-label", "Pilihan " + (i + 1)); return h("div.kotak-isi.w" + (i + 1), {}, el, bulatan("ABCD"[i], "Pilihan " + (i + 1))); })]);
+  const pilihJenis = h("div.jenis-soal", { role: "radiogroup", "aria-label": "Bentuk soal" }, Object.entries(JENIS_SOAL).map(([k, [nama, ket]]) => h("label", {}, h("input", { type: "radio", name: "jenis", value: k, checked: jenis === k, onchange: () => { jenis = k; if (k === "benar_salah" && !"AB".includes(benar)) benar = ""; gambar(); } }), h("span", {}, h("b", {}, nama), h("small", {}, ket)))));
+  gambar();
+  dialog(s ? "Ubah soal" : "Soal baru", [campur ? h("p.catatan", {}, "Member FREE juga mengerjakan quiz ini. Tanyakan hal yang ada di pelajaran FREE saja.") : null, h("div", {}, h("p.label", {}, "Bentuk soal"), pilihJenis), kolom("Pertanyaan", t), badan,
+    kolom("Penjelasan (opsional)", alasan, "Muncul tepat setelah member menjawab."), h("details", {}, h("summary", {}, "Tambah gambar"), g.el), s ? null : lagi.el], "Simpan soal", async () => {
+    let p = teks.map(x => x.value.trim()), kunci = benar;
+    if (jenis === "benar_salah") { p = ["Benar", "Salah", "", ""]; if (!kunci) throw new Error("Klik dulu mana yang benar: Benar atau Salah."); }
+    else {
+      const terisi = p.filter(Boolean);
+      if (new Set(terisi.map(x => x.toLowerCase())).size < terisi.length) throw new Error("Ada isian yang sama. Buat semuanya berbeda.");
+      if (jenis === "urutkan") {
+        if (terisi.length < 3) throw new Error("Tulis minimal 3 langkah.");
+        p = [...terisi, ""].slice(0, 4); kunci = "ABCD".slice(0, terisi.length);
+      } else {
+        if (terisi.length < 2) throw new Error("Tulis minimal 2 pilihan.");
+        const jawab = p["ABCD".indexOf(kunci)];
+        if (!kunci || !jawab) throw new Error("Klik bulatan di jawaban yang benar dulu.");
+        p = [...terisi, "", ""].slice(0, 4); kunci = "ABCD"[p.indexOf(jawab)]; // kotak kosong di tengah dirapikan
+      }
+    }
+    const data = { jenis, pertanyaan: t.value.trim(), pilihan_a: p[0], pilihan_b: p[1], pilihan_c: p[2], pilihan_d: p[3], jawaban: kunci, penjelasan: alasan.value.trim(), gambar: g.nilai() };
     await ambil(s ? db.from("data_quiz").update(data).eq("id", s.id) : db.from("data_quiz").insert({ ...data, modul_id: m.id, urutan }));
     toast("Soal tersimpan"); tampil();
+    if (lagi.i.checked) setTimeout(() => formSoal(m, null, urutan + 1, video));
   });
 }
 function formVideo(m, l, urutan, keLink) {
