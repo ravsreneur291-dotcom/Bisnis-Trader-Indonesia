@@ -47,7 +47,7 @@ function formulir(isi, tombol, kerja) {
 const cekEmail = (email, isi) => tampil("Cek emailmu", null, h("p.redup", {}, "Kami mengirim tautan ke ", h("b", {}, email), ". " + isi + " Tidak ada? Lihat folder spam."), [h("a", { href: "#masuk" }, "Kembali ke Log in")]);
 
 /* Satu kolom untuk email atau nomor WhatsApp */
-const kolomKontak = nilai => kolom("kontak", "Email atau nomor WhatsApp", { type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: "false", maxlength: 120, value: nilai || "", pattern: ".+@.+\\..+|[+\\d][\\d\\s\\-]{8,}", title: "Contoh: nama@gmail.com atau 081234567890" });
+const kolomKontak = () => kolom("kontak", "Email atau nomor WhatsApp", { type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: "false", maxlength: 120, pattern: ".+@.+\\..+|[+\\d][\\d\\s\\-]{8,}", title: "Contoh: nama@gmail.com atau 081234567890" });
 async function logIn(kontak, password) {
   if (kontak.includes("@")) return ambil(db.auth.signInWithPassword({ email: kontak.trim().toLowerCase(), password }));
   return ambil(db.auth.setSession(await layanan("masuk", { kontak, password })));
@@ -65,7 +65,7 @@ const TAMPILAN = {
   daftar: () => tampil("Sign up", "Gratis. Satu akun untuk modul, dashboard, dan kartu member BTI.", formulir([
     kolom("nama_discord", "Username Discord", { autocomplete: "off", maxlength: 60, autocapitalize: "none", spellcheck: "false", placeholder: "contoh: namamu_123" }, "Salin persis dari Discord. Jangan buat nama baru, karena admin memakainya untuk mencarimu di server."), caraDiscord(),
     kolom("no_whatsapp", "Nomor WhatsApp", { type: "tel", autocomplete: "tel", maxlength: 30, pattern: "[+\\d][\\d\\s\\-]{8,}", title: "Contoh: 081234567890", placeholder: "0812xxxxxxxx" }, "Hanya dilihat admin."),
-    kolom("email", "Email", { type: "email", autocomplete: "email" }), kolomPassword(true)], "Sign up", async d => {
+    kolom("email", "Email", { type: "email", autocomplete: "email" }, "Pakai email yang aktif dan bisa kamu buka. Kalau lupa password, kodenya hanya dikirim ke email ini."), kolomPassword(true)], "Sign up", async d => {
     const nama_discord = usernameDiscord(d.nama_discord);
     const { session } = await ambil(db.auth.signUp({ email: d.email, password: d.password,
       options: { data: { nama_discord, no_whatsapp: d.no_whatsapp.trim() }, emailRedirectTo: alamat("akun.html") } }));
@@ -73,13 +73,14 @@ const TAMPILAN = {
     else cekEmail(d.email, "Klik tautan itu untuk mengaktifkan akun.");
   }), ["Sudah punya akun? ", h("a", { href: "#masuk" }, "Log in"), h("br"), "Bingung? ", h("a", { href: "guide.html#akun" }, "Lihat cara daftar")]),
 
-  lupa: () => tampil("Forgot password", "Kami kirim kode 6 angka. Isi email untuk menerimanya di email, atau nomor WhatsApp untuk menerimanya di WhatsApp.", formulir([kolomKontak(kontakKode)], "Kirim kode", async d => {
-    await layanan("minta-kode", { kontak: d.kontak });
-    kontakKode = d.kontak.trim();
+  lupa: () => tampil("Forgot password", "Isi email yang kamu pakai waktu Sign up. Kami kirim kode 6 angka ke email itu.", formulir([
+    kolom("email", "Email", { type: "email", autocomplete: "email", value: kontakKode })], "Kirim kode", async d => {
+    await layanan("minta-kode", { kontak: d.email });
+    kontakKode = d.email;
     location.hash = "kode";
-  }), [h("a", { href: "#masuk" }, "Kembali ke Log in")]),
+  }), ["Lupa emailnya? Log in pakai nomor WhatsApp, atau ", h("a", { href: "guide.html#bantuan" }, "minta bantuan admin"), h("br"), h("a", { href: "#masuk" }, "Kembali ke Log in")]),
 
-  kode: () => !kontakKode ? TAMPILAN.lupa() : tampil("Masukkan kode", h("span", {}, "Kalau ", h("b", {}, kontakKode), " terdaftar, kodenya sudah dikirim ke ", kontakKode.includes("@") ? "email itu. Tidak ada? Lihat folder spam." : "WhatsApp itu.", " Berlaku 10 menit."), formulir([
+  kode: () => !kontakKode ? TAMPILAN.lupa() : tampil("Masukkan kode", h("span", {}, "Kalau ", h("b", {}, kontakKode), " terdaftar, kodenya sudah dikirim dan berlaku 10 menit. Tidak ada? Lihat folder spam, dan pastikan ini email yang kamu pakai waktu Sign up."), formulir([
     kolom("kode", "Kode 6 angka", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", pattern: "\\s*(\\d\\s*){6}", maxlength: 12, title: "6 angka" }), kolomPassword(true)], "Simpan password", async d => {
     await layanan("ganti-password", { kontak: kontakKode, kode: d.kode, password: d.password });
     await logIn(kontakKode, d.password);
