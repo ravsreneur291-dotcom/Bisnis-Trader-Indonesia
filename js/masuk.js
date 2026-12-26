@@ -1,5 +1,5 @@
-// Log in, sign up, lupa password, dan membuat password baru dalam satu halaman
-import { db, siap, dariEmail, ambil, saya, konten } from "./db.js";
+// Log in, sign up, dan lupa password dalam satu halaman
+import { db, siap, dariEmail, ambil, saya, konten, layanan } from "./db.js";
 import { $, h, proses, kepala, kaki, kosong, usernameDiscord, caraDiscord } from "./ui.js";
 
 const utama = $("#utama");
@@ -46,11 +46,19 @@ function formulir(isi, tombol, kerja) {
 }
 const cekEmail = (email, isi) => tampil("Cek emailmu", null, h("p.redup", {}, "Kami mengirim tautan ke ", h("b", {}, email), ". " + isi + " Tidak ada? Lihat folder spam."), [h("a", { href: "#masuk" }, "Kembali ke Log in")]);
 
+/* Satu kolom untuk email atau nomor WhatsApp */
+const kolomKontak = nilai => kolom("kontak", "Email atau nomor WhatsApp", { type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: "false", maxlength: 120, value: nilai || "", pattern: ".+@.+\\..+|[+\\d][\\d\\s\\-]{8,}", title: "Contoh: nama@gmail.com atau 081234567890" });
+async function logIn(kontak, password) {
+  if (kontak.includes("@")) return ambil(db.auth.signInWithPassword({ email: kontak.trim().toLowerCase(), password }));
+  return ambil(db.auth.setSession(await layanan("masuk", { kontak, password })));
+}
+let kontakKode = ""; // yang sedang dikirimi kode
+
 const TAMPILAN = {
   masuk: () => tampil("Log in", "Lanjutkan belajarmu di Komunitas BTI.", formulir([
-    kolom("email", "Email", { type: "email", autocomplete: "email" }), kolomPassword(),
+    kolomKontak(), kolomPassword(),
     h("a.kanan-teks", { href: "#lupa" }, "Forgot password?")], "Log in", async d => {
-    await ambil(db.auth.signInWithPassword(d));
+    await logIn(d.kontak, d.password);
     location.href = tujuan;
   }), ["Belum punya akun? ", h("a", { href: "#daftar" }, "Sign up gratis"), h("br"), "Tidak bisa masuk? ", h("a", { href: "guide.html#bantuan" }, "Lihat bantuan")]),
 
@@ -61,15 +69,22 @@ const TAMPILAN = {
     const nama_discord = usernameDiscord(d.nama_discord);
     const { session } = await ambil(db.auth.signUp({ email: d.email, password: d.password,
       options: { data: { nama_discord, no_whatsapp: d.no_whatsapp.trim() }, emailRedirectTo: alamat("akun.html") } }));
-    if (session) location.href = tujuan;
+    if (session) { layanan("sambut", {}, session.access_token).catch(() => {}); location.href = tujuan; }
     else cekEmail(d.email, "Klik tautan itu untuk mengaktifkan akun.");
   }), ["Sudah punya akun? ", h("a", { href: "#masuk" }, "Log in"), h("br"), "Bingung? ", h("a", { href: "guide.html#akun" }, "Lihat cara daftar")]),
 
-  lupa: () => tampil("Forgot password", "Isi email akunmu. Kami kirim tautan untuk membuat password baru.", formulir([
-    kolom("email", "Email", { type: "email", autocomplete: "email" })], "Kirim tautan", async d => {
-    await ambil(db.auth.resetPasswordForEmail(d.email, { redirectTo: alamat("masuk.html") }));
-    cekEmail(d.email, "Klik tautan itu untuk membuat password baru.");
+  lupa: () => tampil("Forgot password", "Kami kirim kode 6 angka. Isi email untuk menerimanya di email, atau nomor WhatsApp untuk menerimanya di WhatsApp.", formulir([kolomKontak(kontakKode)], "Kirim kode", async d => {
+    await layanan("minta-kode", { kontak: d.kontak });
+    kontakKode = d.kontak.trim();
+    location.hash = "kode";
   }), [h("a", { href: "#masuk" }, "Kembali ke Log in")]),
+
+  kode: () => !kontakKode ? TAMPILAN.lupa() : tampil("Masukkan kode", h("span", {}, "Kalau ", h("b", {}, kontakKode), " terdaftar, kodenya sudah dikirim ke ", kontakKode.includes("@") ? "email itu. Tidak ada? Lihat folder spam." : "WhatsApp itu.", " Berlaku 10 menit."), formulir([
+    kolom("kode", "Kode 6 angka", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", pattern: "\\s*(\\d\\s*){6}", maxlength: 12, title: "6 angka" }), kolomPassword(true)], "Simpan password", async d => {
+    await layanan("ganti-password", { kontak: kontakKode, kode: d.kode, password: d.password });
+    await logIn(kontakKode, d.password);
+    location.href = "akun.html";
+  }), [h("a", { href: "#lupa" }, "Kirim ulang kode"), h("br"), h("a", { href: "#masuk" }, "Kembali ke Log in")]),
 
   baru: () => tampil("Buat password baru", null, formulir([kolomPassword(true)], "Simpan password", async d => {
     await ambil(db.auth.updateUser({ password: d.password }));

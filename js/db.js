@@ -36,6 +36,16 @@ export async function ambil(query) {
   return data;
 }
 
+/* Edge Function "akun": login nomor WhatsApp, kode password, email sambutan. Tetap terkirim walau halaman berpindah */
+export async function layanan(tugas, isi = {}, token = SUPABASE_KEY) {
+  let r;
+  try { r = await fetch(SUPABASE_URL + "/functions/v1/akun", { method: "POST", keepalive: true, headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(token === SUPABASE_KEY ? {} : { Authorization: "Bearer " + token }) }, body: JSON.stringify({ tugas, ...isi }) }); }
+  catch { throw new Error("Tidak bisa terhubung ke server. Cek koneksi internetmu."); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.pesan || "Layanan ini belum aktif. Pakai email, atau chat admin.");
+  return d;
+}
+
 /* API membatasi 1.000 baris sekali ambil, jadi ambil berhalaman */
 export async function ambilSemua(buatQuery) {
   const hasil = [];

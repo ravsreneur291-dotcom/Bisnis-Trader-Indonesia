@@ -139,14 +139,14 @@ async function member() {
       h("div.orang", {}, avatar(m.nama_discord, urlFoto(m.foto)), h("div", {}, h("b", {}, m.nama_discord || "(tanpa nama)"), h("small", {}, m.nomor_member + ", " + tanggal(m.bergabung_pada)), h("button.tautan.ganti-nama", { type: "button", "aria-label": "Ganti nama " + (m.nama_discord || m.email), onclick: () => gantiNama(m) }, "Ganti nama"))), h("div", {}, m.email, h("small", {}, m.no_whatsapp || "-")),
       h("div", {}, cap(m.keadaan), m.status === "premium" && m.premium_sampai ? h("small", {}, `s.d. ${tanggal(m.premium_sampai)}, ${teksSisa(m).toLowerCase()}`) : null, m.lama ? h("small", {}, "Dulu sudah bayar") : null),
       `${selesai.get(m.id) || 0} dari ${video.length}`,
-      h("div.baris", {}, m.lama ? tombol("Hubungkan", () => hubungkan(m), "kecil") : null, warnaMasa(m) ? wa(m.no_whatsapp, pesanMasa(m), "Ingatkan") : null, tombol("Atur", () => aturMember(m)))], { kelas: warnaMasa(m) })), semua.length ? "Tidak ada yang cocok." : "Belum ada akun."),
+      h("div.baris", {}, m.lama ? tombol("Hubungkan", () => hubungkan(m), "kecil") : null, warnaMasa(m) ? wa(m.no_whatsapp, pesanMasa(m), "Ingatkan") : null, tombol("Atur", () => aturMember(m)), m.peran === "admin" ? null : tombol("Hapus", () => hapusMember(m), "garis.kecil.bahaya"))], { kelas: warnaMasa(m) })), semua.length ? "Tidak ada yang cocok." : "Belum ada akun."),
       c.length > batas ? h("div.lagi", {}, h("button.btn.garis.kecil", { type: "button", onclick: () => { batas += 100; gambar(); } }, `Tampilkan lagi (${c.length - batas})`)) : "");
   };
   cari.oninput = () => { batas = 50; gambar(); };
   gambar();
   const n = s => semua.filter(m => m.keadaan === s).length;
   const unduh = () => unduhCsv("data-member-bti", ["No. member", "Discord", "Nama lengkap", "Email", "WhatsApp", "Status", "Premium sampai", "Kota", "Minat", "Usaha", "Bergabung"], cocok().map(m => [m.nomor_member, m.nama_discord, m.nama_lengkap, m.email, m.no_whatsapp, STATUS[m.keadaan], m.premium_sampai ? tanggal(m.premium_sampai) : "", m.kota, m.minat, m.usaha, tanggal(m.bergabung_pada)]));
-  return [judul("Data member", "Semua akun yang sudah Sign up di website.", tombol("Unduh CSV", unduh)), h("div.saring", {}, pil([["", `Semua ${semua.length}`], ...["premium", "segera", "kedaluwarsa", "menunggu", "free", "admin"].map(s => [s, `${STATUS[s]} ${n(s)}`])], v => { status = v; batas = 50; gambar(); }), cari), hasil];
+  return [judul("Data member", "Satu baris satu orang: akun yang sudah Sign up. Catatan bayarnya ada di Order BTI.", tombol("Unduh CSV", unduh)), h("div.saring", {}, pil([["", `Semua ${semua.length}`], ...["premium", "segera", "kedaluwarsa", "menunggu", "free", "admin"].map(s => [s, `${STATUS[s]} ${n(s)}`])], v => { status = v; batas = 50; gambar(); }), cari), hasil];
 }
 function hubungkan(m) {
   const o = m.lama, s = h("input", { type: "date", required: true, min: tglInput(new Date()), value: sebulanLagi() });
@@ -170,6 +170,15 @@ function gantiNama(m) {
   });
   n.select();
 }
+function hapusMember(m) {
+  dialog("Hapus " + (m.nama_discord || m.email) + "?", [h("p", {}, [m.nomor_member, m.email, m.no_whatsapp].filter(Boolean).join(", ")),
+    ["premium", "segera"].includes(m.keadaan) ? h("p.catatan", {}, "Member ini masih PREMIUM" + (m.premium_sampai ? " sampai " + tanggal(m.premium_sampai) : "") + ".") : null,
+    h("p", {}, "Akun, progres belajar, dan nilai quiz-nya hilang dan tidak bisa dikembalikan. Catatan bayarnya tetap ada di Order BTI, dan order yang masih menunggu otomatis ditolak.")], "Hapus member", async () => {
+    if (m.foto) await db.storage.from("avatar").remove([m.foto]);
+    await ambil(db.rpc("admin_hapus_member", { p_member: m.id }));
+    toast("Member sudah dihapus"); tampil();
+  }, ".garis.bahaya");
+}
 function aturMember(m) {
   const p = pilihMasa(m.status, m.premium_sampai), peran = pilih(m.peran, [["member", "Member"], ["admin", "Admin (akses penuh)"]]);
   const info = [["No. member", m.nomor_member], ["Nama lengkap", m.nama_lengkap], ["Kota", m.kota], ["Minat", m.minat], ["Usaha", m.usaha], ["Tentang", m.bio]].filter(x => x[1]);
@@ -185,7 +194,7 @@ function tabelOrder(daftar, akun, saatKosong) {
   return tabel(["Order", "Member", "Nominal", "Status", ""], daftar.map(o => {
     const m = akun.find(x => x.id === o.member_id);
     return [h("div", {}, h("b", {}, o.order_id), h("small", {}, tanggal(o.tanggal))),
-      h("div", {}, o.nama_discord || m?.nama_discord || "-", h("small", {}, m?.email || o.kontak || "-")), h("div", {}, o.jenis === "free" ? "Free" : o.total_bayar === null ? "Belum diisi" : rupiah(o.total_bayar), o.kode_referral ? h("small", {}, "Kode " + o.kode_referral) : null), cap(o.status),
+      h("div", {}, m?.nama_discord || o.nama_discord || "-", h("small", {}, m?.email || o.kontak || "-"), h("small", {}, m ? "Member " + m.nomor_member : "Tidak terhubung ke akun")), h("div", {}, o.jenis === "free" ? "Free" : o.total_bayar === null ? "Belum diisi" : rupiah(o.total_bayar), o.kode_referral ? h("small", {}, "Kode " + o.kode_referral) : null), cap(o.status),
       h("div.baris", {}, o.status === "menunggu" ? [tombol("Verifikasi", () => verifikasi(o, m), "kecil"), tombol("Tolak", () => { yakin("Tolak order?", `${o.order_id} atas nama ${o.nama_discord || o.kontak}. Member bisa mengajukan lagi.`, "Tolak", async () => { await ambil(db.rpc("admin_proses_order", { p_order: o.order_id, p_status: "ditolak" })); toast("Order ditolak"); tampil(); }); }, "garis.kecil.bahaya")] : null,
         o.jenis === "premium" ? tombol("Ubah", () => ubahOrder(o)) : null, wa(m?.no_whatsapp || o.kontak, m ? pesanOrder(o, m) : UNDANGAN, m ? "WhatsApp" : "Undang"))];
   }), saatKosong);
