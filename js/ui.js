@@ -249,7 +249,7 @@ function lonceng() {
 
 /* Kepala halaman menyesuaikan: pengunjung, member, atau admin */
 export async function kepala(aktif) {
-  const tautan = [["modul.html", "Modul"], ["index.html#best-member", "Best Member"], ["index.html#tim", "Tim"], ["index.html#harga", "Harga"], ["index.html#faq", "FAQ"]];
+  const tautan = [["modul.html", "Modul"], ["index.html#best-member", "Best Member"], ["index.html#tim", "Tim"], ["index.html#harga", "Daftar Premium"], ["index.html#faq", "FAQ"]];
   const nav = h("nav", { id: "menu", "aria-label": "Menu utama" }, tautan.map(([u, t]) => h("a", { href: u, "aria-current": u === aktif ? "page" : null }, t)));
   const kanan = h("div.kanan");
   const tombol = h("button.menu", { type: "button", "aria-label": "Buka menu", "aria-expanded": "false", "aria-controls": "menu" }, h("i"), h("i"));
@@ -265,7 +265,7 @@ export async function kepala(aktif) {
     if (s.admin) nav.append(h("a", { href: "admin.html", "aria-current": aktif === "admin.html" ? "page" : null }, "Admin"));
     kanan.append(...lonceng(), h("a.btn.kecil", { href: "akun.html" }, "Dashboard"));
   } else {
-    kanan.append(h("a.btn.garis.kecil", { href: "masuk.html" }, "Log in"), h("a.btn.kecil.daftar", { href: "masuk.html#daftar" }, "Sign up"));
+    kanan.append(h("a.btn.garis.kecil.daftar", { href: "masuk.html" }, "Log in"), h("a.btn.kecil", { href: "masuk.html#daftar" }, "Mulai di sini"));
   }
   return s;
 }

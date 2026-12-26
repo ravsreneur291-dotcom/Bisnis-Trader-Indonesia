@@ -12,12 +12,8 @@
 .hero h1 { max-width: 12.5em; font-size: clamp(36px, 5.2vw, 68px); }
 .kata { display: inline-block; animation: kata .9s var(--gerak) both; animation-delay: calc(var(--i) * 65ms); }
 .antar { margin-top: 22px; max-width: 33em; font-size: clamp(17px, 1.4vw, 19px); color: #bcc2c7; }
-.antar, .hero .aksi, .keping { animation: naik .8s .5s var(--gerak) both; }
+.antar, .hero .aksi { animation: naik .8s .5s var(--gerak) both; }
 .hero .aksi { margin-top: 30px; animation-delay: .62s; }
-.keping { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; animation-delay: .74s; }
-.keping div { padding: 12px 20px 13px; border: 1px solid var(--garis); border-radius: 14px; background: rgb(20 23 26 / .72); backdrop-filter: blur(10px); }
-.keping dt { font-size: 14px; color: var(--redup); }
-.keping dd { font-size: 19px; font-weight: 700; line-height: 1.25; }
 .hero small { position: absolute; z-index: 2; right: var(--tepi); bottom: 12px; font-size: 13px; color: #8b9298; }
 .grafik { position: absolute; inset: 0; width: 100%; height: 100%; }
 .grafik rect { transition: y .5s, height .5s; }
@@ -185,3 +181,12 @@ details p { padding-bottom: 22px; max-width: 42em; color: var(--redup); }
   .tim .ringkas { display: none !important; }
 }
 .paket .masa { margin-top: -12px; }
+
+/* Alur bergabung di bagian paling atas */
+.alur { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 760px; margin-top: 34px; list-style: none; counter-reset: a; animation: naik .8s .74s var(--gerak) both; }
+.alur li { counter-increment: a; padding: 16px 18px; border: 1px solid var(--garis); border-radius: 14px; background: rgb(14 17 19 / .82); }
+.alur li::before { content: counter(a); display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 10px; border-radius: 50%; background: var(--logam); color: #0b0d0e; font-size: 15px; font-weight: 740; }
+.alur b { display: block; font-size: 16px; }
+.alur span { font-size: 14px; line-height: 1.4; color: var(--redup); }
+@media (max-width: 700px) { .alur { grid-template-columns: 1fr; gap: 8px; } .alur li { display: grid; grid-template-columns: 28px 1fr; column-gap: 14px; padding: 12px 14px; } .alur li::before { grid-row: 1 / 3; margin: 0; align-self: center; } }
+@media (prefers-reduced-motion: reduce) { .alur { animation: none; } }

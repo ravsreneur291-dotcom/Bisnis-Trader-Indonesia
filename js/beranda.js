@@ -27,8 +27,8 @@ function hero(k) {
   const el = h("section.hero", {}, h("div.in", {},
     h("h1", {}, kata.flatMap(([t, terang], i) => [h(terang ? "span.kata.terang" : "span.kata", { style: `--i:${i}` }, t), " "])),
     h("p.antar", {}, k.hero.isi),
-    h("div.baris.aksi", {}, h("a.btn", { href: "masuk.html#daftar" }, "Sign up gratis"), h("a.btn.garis", { href: "modul.html" }, "Lihat modul")),
-    h("dl.keping", {}, h("div", {}, h("dt", {}, "Server Discord"), h("dd", {}, "FREE")), h("div", {}, h("dt", {}, "Premium 1 bulan"), h("dd", {}, rupiah(k.harga.dasar))))),
+    h("div.baris.aksi", {}, h("a.btn", { href: "masuk.html#daftar" }, "Mulai di sini"), h("a.btn.garis.sudah-akun", { href: "masuk.html" }, "Sudah punya akun? Log in")),
+    h("ol.alur", { "aria-label": "Alur bergabung" }, [["Sign up gratis", "Isi username Discord, WhatsApp, dan email"], ["Pilih FREE atau PREMIUM", "PREMIUM " + rupiah(k.harga.dasar) + " untuk 1 bulan"], ["Mulai belajar", "Buka modul, lalu kerjakan quiz"]].map(([t, x]) => h("li", {}, h("b", {}, t), h("span", {}, x))))),
     h("small", {}, "Grafik ilustrasi, bukan data pasar"));
   if (k.tampilan.grafik === "tidak") el.lastChild.remove();
   else el.insertAdjacentHTML("afterbegin", '<svg class="grafik" aria-hidden="true"></svg>');
@@ -76,7 +76,7 @@ function bagianEvent() {
   return el;
 }
 /* Yang sudah log in tidak perlu diajak mendaftar lagi */
-const sesuaikan = () => saya().then(s => { if (s) utama.querySelectorAll('a[href="masuk.html#daftar"]').forEach(a => { a.href = "akun.html"; a.textContent = "Buka dashboard"; }); }).catch(() => {});
+const sesuaikan = () => saya().then(s => { if (s) utama.querySelectorAll('a[href="masuk.html#daftar"]').forEach(a => { a.href = "akun.html"; a.textContent = "Buka dashboard"; }); if (s) utama.querySelectorAll(".sudah-akun").forEach(a => { a.href = "modul.html"; a.textContent = "Lihat modul"; }); }).catch(() => {});
 
 function render(k) {
   bersihkan.forEach(f => f());

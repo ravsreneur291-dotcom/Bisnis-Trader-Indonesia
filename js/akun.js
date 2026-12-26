@@ -102,7 +102,7 @@ function dashboard() {
   const menit = v.filter(x => selesai.has(x.id)).reduce((a, x) => a + x.menit, 0);
   const o = menunggu(), lengkap = kelengkapan();
   return [h("div.judul-panel", {}, h("div", {}, h("h1", {}, "Halo, " + nama()), h("p.redup", {}, aku.premium ? "Belajar bertahap: selesaikan pelajaran, lulus quiz, lanjut tahap berikutnya." : "Kamu member FREE. Mulai dari Tahap 1, lalu lulus quiz untuk membuka tahap berikutnya.")), aku.admin ? h("a.btn.kecil", { href: "admin.html" }, "Buka halaman admin") : null),
-    o ? h("a.catatan", { href: "#membership" }, `Order ${o.order_id} menunggu verifikasi admin. Lihat detail`) : null,
+    o ? h("a.catatan.berlampu", { href: "#membership" }, h("i", { "aria-hidden": "true" }), `Order ${o.order_id} menunggu verifikasi admin. Lihat detail`) : null,
     !o && bolehPerpanjang() ? h("a.catatan" + (aku.premium ? "" : ".merah"), { href: "#membership" }, aku.premium ? `Premium habis ${sisaHari(aku) <= 1 ? "dalam 24 jam" : sisaHari(aku) + " hari lagi"} (${tanggal(aku.premium_sampai)}). Perpanjang sekarang` : `Masa premium habis pada ${tanggal(aku.premium_sampai)}. Perpanjang sekarang`) : null,
     h("div.identitas", {}, kartuMember(), h("section.kartu.ringkas", {}, cincin(persen), h("dl", {}, [["Pelajaran selesai", n, " / " + v.length], ["Menit belajar", menit, ""], ["Hari beruntun", beruntun(), ""], ["Profil lengkap", lengkap, "%"]].map(([t, a, s]) => h("div", {}, h("dt", {}, t), h("dd", {}, hitungNaik(h("span"), a), s)))))),
     lanjut ? h("a.lanjutkan.sorot", { href: `modul.html?m=${lanjut.modul_id}&p=${lanjut.id}` }, h("span.putar", { "aria-hidden": "true" }), h("div", {}, h("small", {}, n ? "Lanjutkan belajar" : "Mulai dari sini"), h("b", {}, lanjut.judul), h("span.redup", {}, `${lanjut.modul.judul}, ${namaLevel(lanjut.modul.level)}, Tahap ${lanjut.modul.tahap}`)), h("span.btn.kecil", {}, n ? "Lanjut" : "Mulai"))
@@ -125,19 +125,19 @@ const pesanAdmin = o => `Halo Admin BTI, saya ${aku.nama_lengkap || aku.nama_dis
 
 function kotakPremium() {
   const o = menunggu(), d = k.kontak;
-  if (aku.premium && !bolehPerpanjang()) return h("section.kartu", {}, h("h2", {}, "Premium aktif"), h("p.redup", {}, (aku.premium_sampai ? "Berlaku sampai " + tanggal(aku.premium_sampai) + ". " : "Berlaku tanpa batas waktu. ") + "Role Member di Discord diberikan admin. Belum muncul? Hubungi admin."),
+  if (aku.premium && !bolehPerpanjang()) return h("section.kartu", { id: "premium" }, h("h2", {}, "Membership PREMIUM"), h("div.lampu.hijau", { role: "status" }, h("i", { "aria-hidden": "true" }), h("div", {}, h("b", {}, "Premium aktif"), h("span", {}, "Semua modul PREMIUM sudah terbuka."))), h("p.redup", {}, (aku.premium_sampai ? "Berlaku sampai " + tanggal(aku.premium_sampai) + ". " : "Berlaku tanpa batas waktu. ") + "Role Member di Discord diberikan admin. Belum muncul? Hubungi admin."),
     h("div.baris", {}, h("a.btn", { href: "modul.html" }, "Mulai belajar"), h("a.btn.garis", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Buka Discord")));
   if (o && !ubahKode) {
     const pesan = pesanAdmin(o);
-    const cek = h("button.tautan", { type: "button", onclick: () => proses(cek, "Mengecek...", async () => { await muat(true); tampil(); toast(menunggu() ? "Belum diverifikasi admin" : aku.premium ? "Premium sudah aktif" : "Status order berubah"); }) }, "Cek status sekarang");
     return h("section.kartu", { id: "premium" }, h("h2", {}, "Selesaikan lewat admin"),
+      h("div.lampu", { role: "status" }, h("i", { "aria-hidden": "true" }), h("div", {}, h("b", {}, "Menunggu verifikasi admin"), h("span", {}, "Tidak perlu refresh. Warna kuning ini berubah hijau sendiri begitu admin memverifikasi."))),
       h("ol.langkah", {}, h("li.sudah", {}, "Order dibuat"), h("li.kini", {}, "Bayar lewat admin"), h("li", {}, "Premium aktif")),
       h("p.redup", {}, "Kirim pesan ini ke admin. Cara pembayaran diberikan langsung di chat, dan akses terbuka setelah admin memverifikasi."),
       h("dl.rincian", {}, h("div", {}, h("dt", {}, "Order ID"), h("dd", {}, o.order_id)), o.diskon ? h("div", {}, h("dt", {}, "Potongan referral"), h("dd", {}, rupiah(o.diskon))) : null, h("div.total", {}, h("dt", {}, "Nominal untuk 1 bulan"), h("dd", {}, rupiah(o.total_bayar)))),
       h("div.pilihan", {}, [d.wa_1, d.wa_2].filter(Boolean).map((n, i) => h("a.btn" + (i ? ".garis" : ""), { href: linkWa(n, pesan), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp admin " + (i + 1))),
         h("button.btn.garis", { type: "button", onclick: () => salin(pesan) }, "Salin pesan untuk Discord")),
       h("p.petunjuk", {}, "Discord admin: ", h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, d.discord_admin)),
-      h("div.baris.ujung", {}, cek, h("button.tautan", { type: "button", onclick: () => { ubahKode = true; tampil(); } }, "Ganti kode referral")));
+      h("div.baris.ujung", {}, h("button.tautan", { type: "button", onclick: () => { ubahKode = true; tampil(); } }, "Ganti kode referral")));
   }
   const kode = h("input", { id: "kode", maxlength: 40, autocomplete: "off", autocapitalize: "characters", value: o?.kode_referral || "" });
   const total = h("dd", { "aria-live": "polite" }, rupiah(k.harga.dasar)), ket = h("p.petunjuk", { role: "status" }), salah = h("p.salah-teks", { role: "alert", hidden: true });
@@ -248,9 +248,17 @@ async function tampil() {
   utama.replaceChildren(h("div.in.ruang-admin", {}, samping, isi));
   tampil();
   addEventListener("hashchange", () => { ubahKode = false; transisi(tampil); scrollTo({ top: 0, behavior: "instant" }); });
-  // Admin mungkin baru saja memverifikasi saat member ada di WhatsApp
-  document.addEventListener("visibilitychange", async () => {
-    if (document.hidden || !menunggu() || ubahKode || tabKini() === "profil") return;
-    try { await muat(true); if (!menunggu()) { tampil(); toast(aku.premium ? "Premium sudah aktif" : "Status order berubah"); } } catch {}
-  });
+  /* Selama order menunggu, status dicek sendiri tiap 10 detik dan saat member kembali dari WhatsApp */
+  let mengecek = false;
+  const pantau = async () => {
+    const o = menunggu();
+    if (mengecek || document.hidden || !o || ubahKode || tabKini() === "profil") return;
+    mengecek = true;
+    try {
+      const kini = await ambil(db.from("order_bti").select("status").eq("order_id", o.order_id).maybeSingle());
+      if (kini?.status !== "menunggu") { await muat(true); tampil(); toast(aku.premium ? "Premium sudah aktif" : "Status order berubah", !aku.premium); }
+    } catch {} finally { mengecek = false; }
+  };
+  setInterval(pantau, 10000);
+  document.addEventListener("visibilitychange", pantau);
 })();
