@@ -1,6 +1,6 @@
 // Log in, sign up, lupa password, dan membuat password baru dalam satu halaman
 import { db, siap, dariEmail, ambil, saya, konten } from "./db.js";
-import { $, h, proses, kepala, kaki, kosong } from "./ui.js";
+import { $, h, proses, kepala, kaki, kosong, usernameDiscord, caraDiscord } from "./ui.js";
 
 const utama = $("#utama");
 const HALAMAN = /^(akun|modul|admin)(\.html)?(\?[\w=&-]*)?(#\w*)?$/;
@@ -55,11 +55,12 @@ const TAMPILAN = {
   }), ["Belum punya akun? ", h("a", { href: "#daftar" }, "Sign up gratis"), h("br"), "Tidak bisa masuk? ", h("a", { href: "guide.html#bantuan" }, "Lihat bantuan")]),
 
   daftar: () => tampil("Sign up", "Gratis. Satu akun untuk modul, dashboard, dan kartu member BTI.", formulir([
-    kolom("nama_discord", "Username Discord", { autocomplete: "nickname", maxlength: 60, placeholder: "contoh: namamu_123" }),
+    kolom("nama_discord", "Username Discord", { autocomplete: "off", maxlength: 60, autocapitalize: "none", spellcheck: "false", placeholder: "contoh: namamu_123" }, "Salin persis dari Discord. Jangan buat nama baru, karena admin memakainya untuk mencarimu di server."), caraDiscord(),
     kolom("no_whatsapp", "Nomor WhatsApp", { type: "tel", autocomplete: "tel", maxlength: 30, pattern: "[+\\d][\\d\\s\\-]{8,}", title: "Contoh: 081234567890", placeholder: "0812xxxxxxxx" }, "Hanya dilihat admin."),
     kolom("email", "Email", { type: "email", autocomplete: "email" }), kolomPassword(true)], "Sign up", async d => {
+    const nama_discord = usernameDiscord(d.nama_discord);
     const { session } = await ambil(db.auth.signUp({ email: d.email, password: d.password,
-      options: { data: { nama_discord: d.nama_discord.trim(), no_whatsapp: d.no_whatsapp.trim() }, emailRedirectTo: alamat("akun.html") } }));
+      options: { data: { nama_discord, no_whatsapp: d.no_whatsapp.trim() }, emailRedirectTo: alamat("akun.html") } }));
     if (session) location.href = tujuan;
     else cekEmail(d.email, "Klik tautan itu untuk mengaktifkan akun.");
   }), ["Sudah punya akun? ", h("a", { href: "#masuk" }, "Log in"), h("br"), "Bingung? ", h("a", { href: "guide.html#akun" }, "Lihat cara daftar")]),

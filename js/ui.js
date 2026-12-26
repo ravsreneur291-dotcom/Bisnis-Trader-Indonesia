@@ -53,6 +53,14 @@ export async function proses(tombol, teks, kerja, tempatError) {
   } finally { tombol.disabled = false; tombol.replaceChildren(...asli); }
 }
 
+/* Username Discord, bukan nama tampilan: huruf kecil, angka, titik, garis bawah, 2 sampai 32 karakter */
+export function usernameDiscord(teks) {
+  const n = String(teks || "").trim().replace(/^@/, "").toLowerCase();
+  if (!/^[a-z0-9._]{2,32}$/.test(n)) throw new Error("Itu bukan username Discord. Username hanya berisi huruf, angka, titik, dan garis bawah, tanpa spasi. Contoh: namamu_123");
+  return n;
+}
+export const caraDiscord = () => h("details.cara-discord", {}, h("summary", {}, "Di mana melihat username Discord?"), h("ol", {}, h("li", {}, "Buka aplikasi Discord."), h("li", {}, "HP: ketuk foto profilmu di pojok kanan bawah. Laptop: klik namamu di pojok kiri bawah."), h("li", {}, "Ada dua nama. Yang besar itu nama tampilan. Pakai yang kecil di bawahnya, itu username-nya.")));
+
 export async function salin(teks) {
   try { await navigator.clipboard.writeText(teks); toast("Tersalin"); }
   catch { toast("Gagal menyalin, salin manual ya", true); }

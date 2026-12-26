@@ -1,6 +1,6 @@
 // Dashboard member: kartu identitas, progres belajar, membership, daftar member, dan profil
 import { db, ambil, ambilSemua, saya, konten, katalog, penghalang } from "./db.js";
-import { $, h, MARK, LEVEL, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, salin, lencana, lencanaAkses, kartuModul, avatar, urlFoto, kecilkan, hitungNaik, sisaHari, munculkan, tulisan, transisi, kepala, kaki, wajibMasuk, keluar } from "./ui.js";
+import { $, h, MARK, LEVEL, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, salin, lencana, lencanaAkses, kartuModul, avatar, urlFoto, kecilkan, hitungNaik, sisaHari, munculkan, tulisan, transisi, kepala, kaki, wajibMasuk, keluar, usernameDiscord, caraDiscord } from "./ui.js";
 
 const utama = $("#utama");
 const isi = h("div.panel");
@@ -212,11 +212,12 @@ function profil() {
   const form = h("form.kartu", { onsubmit: e => { e.preventDefault(); proses(tombol, "Menyimpan...", async () => {
     const d = Object.fromEntries([...new FormData(form)].map(([a, b]) => [a, b.trim()]));
     d.instagram = d.instagram.replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?].*$/, "");
+    if (d.nama_discord !== aku.nama_discord) d.nama_discord = usernameDiscord(d.nama_discord);
     d.tampil_di_daftar = setuju.checked;
     await ambil(db.from("data_member").update(d).eq("id", aku.id));
     aku = await saya(true); tampil(); toast("Profil tersimpan");
   }, salah); } },
-    h("div.dua", {}, kolom("nama_discord", "Username Discord", h("input", { maxlength: 60, required: true })), kolom("nama_lengkap", "Nama lengkap", h("input", { maxlength: 80, autocomplete: "name" }))),
+    h("div.dua", {}, kolom("nama_discord", "Username Discord", h("input", { maxlength: 60, required: true, autocapitalize: "none" }), "Salin persis dari Discord."), kolom("nama_lengkap", "Nama lengkap", h("input", { maxlength: 80, autocomplete: "name" }))), caraDiscord(),
     h("div.dua", {}, kolom("no_whatsapp", "Nomor WhatsApp", h("input", { type: "tel", maxlength: 30, autocomplete: "tel" }), "Hanya dilihat admin."), kolom("kota", "Kota", h("input", { maxlength: 60 }))),
     h("div.dua", {}, kolom("minat", "Minat", minat), kolom("usaha", "Usaha atau kegiatan", h("input", { maxlength: 80, placeholder: "contoh: PT Software House" }))),
     kolom("instagram", "Instagram (opsional)", h("input", { maxlength: 80, placeholder: "username", autocapitalize: "none" })),

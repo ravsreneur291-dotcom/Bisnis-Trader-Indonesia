@@ -202,3 +202,7 @@ dialog h2 { font-size: 26px; padding-right: 50px; }
   .sub-menu b { width: 100%; font-size: 14px; font-weight: 600; color: var(--redup); }
   header nav .sub-menu a { padding: 9px 15px; border: 1px solid var(--garis); border-radius: 99px; font-size: 15px; }
 }
+
+.cara-discord { font-size: 15px; }
+.cara-discord summary { cursor: pointer; font-weight: 640; text-decoration: underline; text-underline-offset: 4px; }
+.cara-discord ol { display: grid; gap: 6px; margin-top: 10px; padding-left: 1.4em; color: #c3c9ce; }

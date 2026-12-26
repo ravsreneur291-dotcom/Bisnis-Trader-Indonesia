@@ -2,7 +2,7 @@
 import { db, ambil, ambilSemua } from "./db.js";
 import { MAKS_MB, NAMA_JENIS, TERIMA, jenisFile, ukuranFile, tolakFile, ikonFile } from "./materi.js";
 import { KONTEN_AWAL } from "./konten-awal.js";
-import { $, h, salin, LEVEL, JALUR, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, tulisan, video, lencana, lencanaAkses, aksesModul, avatar, urlFoto, kecilkan, sisaHari, kepala, kosong, wajibMasuk } from "./ui.js";
+import { $, h, usernameDiscord, caraDiscord, salin, LEVEL, JALUR, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, tulisan, video, lencana, lencanaAkses, aksesModul, avatar, urlFoto, kecilkan, sisaHari, kepala, kosong, wajibMasuk } from "./ui.js";
 
 const utama = $("#utama");
 const isi = h("div.panel");
@@ -136,7 +136,7 @@ async function member() {
   const gambar = () => {
     const c = cocok();
     hasil.replaceChildren(tabel(["Member", "Kontak", "Status", "Belajar", ""], c.slice(0, batas).map(m => Object.assign([
-      h("div.orang", {}, avatar(m.nama_discord, urlFoto(m.foto)), h("div", {}, h("b", {}, m.nama_discord || "(tanpa nama)"), h("small", {}, m.nomor_member + ", " + tanggal(m.bergabung_pada)))), h("div", {}, m.email, h("small", {}, m.no_whatsapp || "-")),
+      h("div.orang", {}, avatar(m.nama_discord, urlFoto(m.foto)), h("div", {}, h("b", {}, m.nama_discord || "(tanpa nama)"), h("small", {}, m.nomor_member + ", " + tanggal(m.bergabung_pada)), h("button.tautan.ganti-nama", { type: "button", "aria-label": "Ganti nama " + (m.nama_discord || m.email), onclick: () => gantiNama(m) }, "Ganti nama"))), h("div", {}, m.email, h("small", {}, m.no_whatsapp || "-")),
       h("div", {}, cap(m.keadaan), m.status === "premium" && m.premium_sampai ? h("small", {}, `s.d. ${tanggal(m.premium_sampai)}, ${teksSisa(m).toLowerCase()}`) : null, m.lama ? h("small", {}, "Dulu sudah bayar") : null),
       `${selesai.get(m.id) || 0} dari ${video.length}`,
       h("div.baris", {}, m.lama ? tombol("Hubungkan", () => hubungkan(m), "kecil") : null, warnaMasa(m) ? wa(m.no_whatsapp, pesanMasa(m), "Ingatkan") : null, tombol("Atur", () => aturMember(m)))], { kelas: warnaMasa(m) })), semua.length ? "Tidak ada yang cocok." : "Belum ada akun."),
@@ -161,10 +161,19 @@ function pilihMasa(status, sampai) {
   t.onchange();
   return { t, s, masa };
 }
+/* Member salah menulis nama: dibetulkan admin, nama di ordernya ikut berubah */
+function gantiNama(m) {
+  const n = h("input", { required: true, maxlength: 60, value: m.nama_discord, autocapitalize: "none", spellcheck: "false", placeholder: "contoh: namamu_123" });
+  dialog("Ganti nama Discord", [h("p.petunjuk", {}, [m.nomor_member, m.email, m.no_whatsapp].filter(Boolean).join(", ")), kolom("Username Discord yang benar", n, "Nama di ordernya ikut berubah. Email dan password-nya tetap sama."), caraDiscord()], "Simpan nama", async () => {
+    await ambil(db.rpc("admin_ganti_nama", { p_member: m.id, p_nama: usernameDiscord(n.value) }));
+    toast("Nama sudah diganti"); tampil();
+  });
+  n.select();
+}
 function aturMember(m) {
   const p = pilihMasa(m.status, m.premium_sampai), peran = pilih(m.peran, [["member", "Member"], ["admin", "Admin (akses penuh)"]]);
   const info = [["No. member", m.nomor_member], ["Nama lengkap", m.nama_lengkap], ["Kota", m.kota], ["Minat", m.minat], ["Usaha", m.usaha], ["Tentang", m.bio]].filter(x => x[1]);
-  dialog(m.nama_discord || m.email, [h("dl.rincian", {}, info.map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b)))), h("div.dua", {}, kolom("Status", p.t), kolom("Peran", peran)), p.masa, h("div.baris", {}, wa(m.no_whatsapp, `Halo ${m.nama_discord}, ini admin BTI.`))], "Simpan", async () => {
+  dialog(m.nama_discord || m.email, [h("dl.rincian", {}, info.map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b)))), h("button.tautan", { type: "button", onclick: e => { e.target.closest("dialog").close(); gantiNama(m); } }, "Ganti nama Discord"), h("div.dua", {}, kolom("Status", p.t), kolom("Peran", peran)), p.masa, h("div.baris", {}, wa(m.no_whatsapp, `Halo ${m.nama_discord}, ini admin BTI.`))], "Simpan", async () => {
     await ambil(db.rpc("admin_atur_member", { p_member: m.id, p_status: p.t.value, p_sampai: p.t.value === "premium" ? akhirHari(p.s.value) : null, p_peran: peran.value }));
     toast("Member diperbarui"); tampil();
   });

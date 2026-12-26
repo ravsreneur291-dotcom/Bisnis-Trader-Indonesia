@@ -480,3 +480,6 @@ dialog .seret { padding: 20px 14px; }
 @keyframes denyut { from { box-shadow: 0 0 0 0 rgb(233 196 106 / .6); } to { box-shadow: 0 0 0 13px rgb(233 196 106 / 0); } }
 @media (prefers-reduced-motion: reduce) { .lampu i, .berlampu i { animation: none; } }
 .rincian dd { flex: none; white-space: nowrap; }
+
+.ganti-nama { font-size: 14px; color: var(--redup); }
+.ganti-nama:hover { color: var(--teks); }
