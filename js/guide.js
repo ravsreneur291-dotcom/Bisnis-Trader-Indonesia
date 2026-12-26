@@ -17,8 +17,8 @@ const TOPIK = {
     ["Klik Modul di menu atas", "Di HP, klik garis tiga di pojok kanan atas dulu, lalu pilih Modul. Belum masuk akun? Klik Log in dulu.", "buka-modul"],
     ["Pilih modul Tahap 1", "Pilih jalur Bisnis atau Trading, lalu mulai dari Level 1 Tahap 1. Modul bergambar gembok terbuka setelah tahap sebelumnya lulus.", "belajar-1"],
     ["Pelajari, lalu klik Selesai", "Tonton videonya atau baca PDF-nya langsung di halaman itu. Klik Selesai untuk lanjut ke pelajaran berikutnya.", "belajar-2"],
-    ["Kerjakan quiz", "Quiz terbuka setelah semua pelajaran yang bisa kamu buka selesai. Pilih jawaban, hasilnya langsung terlihat.", "belajar-3"],
-    ["Nilai 70 ke atas, tahap berikutnya terbuka", "Belum lulus? Klik Coba lagi. Quiz boleh diulang kapan saja.", "belajar-4"]],
+    ["Kerjakan quiz", "Quiz terbuka setelah semua pelajaran yang bisa kamu buka selesai. Hijau berarti benar, merah berarti salah.", "belajar-3"],
+    ["Nilai 70 ke atas, tahap berikutnya terbuka", "Di akhir kamu melihat nilaimu dan nomor yang salah. Belum lulus? Klik Ulangi quiz.", "belajar-4"]],
     aksi: ["modul.html", "Buka modul"] },
   premium: { nama: "Daftar Premium", ket: "Buka semua modul", judul: "Cara daftar PREMIUM", langkah: k => [
     ["Klik Dashboard", "Tombolnya ada di pojok kanan atas, di semua halaman. Belum ada tombolnya? Klik Log in dulu, atau buat akun.", "buka-dashboard"],

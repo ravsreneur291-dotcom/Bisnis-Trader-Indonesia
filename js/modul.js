@@ -123,7 +123,7 @@ async function ruang(id) {
     const x = modulLanjut(), lanjut = () => x ? tombolTahap(x) : h("a.btn", { href: "modul.html" }, "Lihat semua modul");
     const main = teks => h("button.btn" + (m.lulus ? ".garis" : ""), { type: "button", onclick: () => mainQuiz(m, { lanjut, saatNilai: r => { m.nilai = Math.max(m.nilai || 0, r.nilai); m.lulus ||= r.lulus; segarkan(); if (sekarang === QUIZ) bukaQuiz(); } }) }, teks);
     if (m.lulus) return kartu("Kamu sudah lulus", `Nilai terbaikmu ${m.nilai ?? "-"}. ` + (x ? "Tahap berikutnya sudah terbuka." : "Ini tahap terakhir di jalur " + m.jalur + " untuk saat ini."), lanjut(), main("Main lagi"));
-    kartu("Siap uji pemahamanmu?", "Satu soal sekali tampil, dan jawabannya langsung ketahuan. " + (m.detik_per_soal ? `Waktumu ${m.detik_per_soal} detik per soal, ` : "Tidak ada batas waktu, ") + "dan boleh diulang." + (m.nilai === null ? "" : ` Nilai terbaikmu sejauh ini ${m.nilai}.`), main("Mulai quiz"));
+    kartu("Siap uji pemahamanmu?", "Satu soal sekali tampil, langsung ketahuan benar atau salah. Lulus kalau nilaimu 70 ke atas. " + (m.detik_per_soal ? `Waktumu ${m.detik_per_soal} detik per soal, ` : "Tidak ada batas waktu, ") + "dan boleh diulang." + (m.nilai === null ? "" : ` Nilai terbaikmu sejauh ini ${m.nilai}.`), main("Mulai quiz"));
   }
 
   utama.replaceChildren(h("div.in.halaman", {}, h("a.kembali", { href: "modul.html" }, "Semua modul"),

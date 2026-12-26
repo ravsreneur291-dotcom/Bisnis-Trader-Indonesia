@@ -297,7 +297,7 @@ const JENIS_SOAL = { pilihan: ["Pilihan ganda", "Pilih 1 dari 4"], benar_salah: 
 const kunciSoal = s => ["urutkan", "jodohkan", "isian"].includes(s.jenis) ? [s.pilihan_a, s.pilihan_b, s.pilihan_c, s.pilihan_d].filter(Boolean).join({ urutkan: " → ", jodohkan: "; ", isian: " atau " }[s.jenis]) : s["pilihan_" + s.jawaban.toLowerCase()];
 function formSoal(m, s, urutan, video) {
   let jenis = s?.jenis || "pilihan", benar = s && ["pilihan", "benar_salah"].includes(jenis) ? s.jawaban : "";
-  const t = h("textarea", { required: true, maxlength: 300, value: s?.pertanyaan || "", placeholder: "contoh: Apa itu support?" }), alasan = h("textarea", { maxlength: 400, value: s?.penjelasan || "" }), g = kolomGambar("Gambar (opsional), misalnya tangkapan layar grafik", s?.gambar);
+  const t = h("textarea", { required: true, maxlength: 300, value: s?.pertanyaan || "", placeholder: "contoh: Apa itu support?" }), g = kolomGambar("Gambar (opsional), misalnya tangkapan layar grafik", s?.gambar);
   const teks = ["a", "b", "c", "d"].map(x => h("input", { maxlength: 120, value: s && !["benar_salah", "jodohkan"].includes(jenis) ? s["pilihan_" + x] : "" }));
   const jodoh = ["a", "b", "c", "d"].map((x, i) => (s && jenis === "jodohkan" ? s["pilihan_" + x].split(" = ") : ["", ""]).concat("").slice(0, 2).map((v, n) => h("input", { maxlength: 60, value: v, placeholder: (n ? "Pasangannya" : "Kiri " + (i + 1)) + (i > 2 ? " (boleh kosong)" : ""), "aria-label": (n ? "Pasangan " : "Kiri ") + (i + 1) })));
   const lagi = centang("Setelah disimpan, langsung buat soal berikutnya", false), badan = h("div.isi-soal");
@@ -312,7 +312,7 @@ function formSoal(m, s, urutan, video) {
   const pilihJenis = h("div.jenis-soal", { role: "radiogroup", "aria-label": "Bentuk soal" }, Object.entries(JENIS_SOAL).map(([k, [nama, ket]]) => h("label", {}, h("input", { type: "radio", name: "jenis", value: k, checked: jenis === k, onchange: () => { jenis = k; if (k === "benar_salah" && !"AB".includes(benar)) benar = ""; gambar(); } }), h("span", {}, h("b", {}, nama), h("small", {}, ket)))));
   gambar();
   dialog(s ? "Ubah soal" : "Soal baru", [campur ? h("p.catatan", {}, "Member FREE juga mengerjakan quiz ini. Tanyakan hal yang ada di materi FREE saja.") : null, h("div", {}, h("p.label", {}, "Bentuk soal"), pilihJenis), kolom("Pertanyaan", t), badan,
-    kolom("Penjelasan (opsional)", alasan, "Muncul tepat setelah member menjawab."), h("details", {}, h("summary", {}, "Tambah gambar"), g.el), s ? null : lagi.el], "Simpan soal", async () => {
+    h("details", {}, h("summary", {}, "Tambah gambar"), g.el), s ? null : lagi.el], "Simpan soal", async () => {
     let p = teks.map(x => x.value.trim()), kunci = benar;
     if (jenis === "benar_salah") { p = ["Benar", "Salah", "", ""]; if (!kunci) throw new Error("Klik dulu mana yang benar: Benar atau Salah."); }
     else if (jenis === "jodohkan") {
@@ -337,7 +337,7 @@ function formSoal(m, s, urutan, video) {
         p = [...terisi, "", ""].slice(0, 4); kunci = "ABCD"[p.indexOf(jawab)]; // kotak kosong di tengah dirapikan
       }
     }
-    const data = { jenis, pertanyaan: t.value.trim(), pilihan_a: p[0], pilihan_b: p[1], pilihan_c: p[2], pilihan_d: p[3], jawaban: kunci, penjelasan: alasan.value.trim(), gambar: g.nilai() };
+    const data = { jenis, pertanyaan: t.value.trim(), pilihan_a: p[0], pilihan_b: p[1], pilihan_c: p[2], pilihan_d: p[3], jawaban: kunci, gambar: g.nilai() };
     await ambil(s ? db.from("data_quiz").update(data).eq("id", s.id) : db.from("data_quiz").insert({ ...data, modul_id: m.id, urutan }));
     toast("Soal tersimpan"); tampil();
     if (lagi.i.checked) setTimeout(() => formSoal(m, null, urutan + 1, video));
@@ -447,13 +447,12 @@ function kolomWaktu(m) {
 }
 
 /* Tempel banyak soal. Soal dipisah baris kosong, jawaban benar diberi tanda bintang. */
-const CONTOH_SOAL = "Apa itu support?\n*Area tempat harga sering berhenti turun\nArea tempat harga sering berhenti naik\nHarga penutupan kemarin\nPenjelasan: Kebalikannya adalah resistance.\n\nSatu candle sudah cukup untuk mengambil keputusan.\nBenar\n*Salah";
+const CONTOH_SOAL = "Apa itu support?\n*Area tempat harga sering berhenti turun\nArea tempat harga sering berhenti naik\nHarga penutupan kemarin\n\nSatu candle sudah cukup untuk mengambil keputusan.\nBenar\n*Salah";
 export function bacaSoal(teks) {
   return teks.replace(/\r/g, "").split(/\n\s*\n/).map(b => b.split("\n").map(x => x.trim()).filter(Boolean)).filter(b => b.length).map(b => {
-    const s = { pertanyaan: b[0].replace(/^(?:soal\s*)?\d+\s*[.):]\s*/i, "").replace(/\*\*/g, ""), penjelasan: "", pilihan: [], benar: [] };
+    const s = { pertanyaan: b[0].replace(/^(?:soal\s*)?\d+\s*[.):]\s*/i, "").replace(/\*\*/g, ""), pilihan: [], benar: [] };
     for (let x of b.slice(1)) {
-      const p = x.match(/^(?:penjelasan|pembahasan)\s*:\s*(.+)$/i);
-      if (p) { s.penjelasan = p[1].slice(0, 400); continue; }
+      if (/^(?:penjelasan|pembahasan)\s*:/i.test(x)) continue; // quiz tidak menampilkan penjelasan
       const bintang = /^\*(?!\*)|^(?:[a-d][.)]|-)\s*\*/i.test(x) || /\(benar\)$/i.test(x);
       x = x.replace(/^\*\s*/, "").replace(/^(?:[a-d][.)]|[-•])\s*/i, "").replace(/^\*\s*/, "").replace(/\s*\(benar\)$/i, "").replace(/\*\*/g, "").trim();
       if (bintang) s.benar.push(s.pilihan.length);
@@ -480,7 +479,7 @@ function formTempel(m, jumlah) {
     if (d.some(s => s.salah)) throw new Error("Masih ada soal yang perlu diperbaiki.");
     await ambil(db.from("data_quiz").insert(d.map((s, i) => {
       const p = s.jenis === "benar_salah" ? ["Benar", "Salah"] : s.pilihan, benar = s.jenis === "benar_salah" ? +(s.pilihan[s.benar[0]].toLowerCase() === "salah") : s.benar[0];
-      return { modul_id: m.id, urutan: jumlah + i + 1, jenis: s.jenis, pertanyaan: s.pertanyaan, pilihan_a: p[0], pilihan_b: p[1], pilihan_c: p[2] || "", pilihan_d: p[3] || "", jawaban: "ABCD"[benar], penjelasan: s.penjelasan };
+      return { modul_id: m.id, urutan: jumlah + i + 1, jenis: s.jenis, pertanyaan: s.pertanyaan, pilihan_a: p[0], pilihan_b: p[1], pilihan_c: p[2] || "", pilihan_d: p[3] || "", jawaban: "ABCD"[benar] };
     })));
     toast(d.length + " soal ditambahkan"); tampil();
   });

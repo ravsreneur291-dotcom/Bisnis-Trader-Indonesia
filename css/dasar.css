@@ -161,9 +161,17 @@ dialog h2 { font-size: 26px; padding-right: 50px; }
 @media (max-width: 600px) {
   .logo span span { display: none; }
   header .in { gap: 14px; }
-  header .btn { padding-inline: 13px; }
+  header .btn { padding-inline: 13px; white-space: nowrap; }
   footer .kolom { grid-template-columns: 1fr; }
 }
+/* HP kecil: tombol atas tetap satu baris */
+@media (max-width: 400px) {
+  header .in { gap: 8px; }
+  .logo { gap: 8px; }
+  header .btn { padding-inline: 11px; font-size: 14px; }
+  .menu { margin-left: 0; margin-right: -11px; }
+}
+@media (max-width: 345px) { .logo b { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
