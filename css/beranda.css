@@ -190,3 +190,16 @@ details p { padding-bottom: 22px; max-width: 42em; color: var(--redup); }
 .alur span { font-size: 14px; line-height: 1.4; color: var(--redup); }
 @media (max-width: 700px) { .alur { grid-template-columns: 1fr; gap: 8px; } .alur li { display: grid; grid-template-columns: 28px 1fr; column-gap: 14px; padding: 12px 14px; } .alur li::before { grid-row: 1 / 3; margin: 0; align-self: center; } }
 @media (prefers-reduced-motion: reduce) { .alur { animation: none; } }
+
+.ke-guide { margin-top: 18px; font-size: 16px; color: var(--redup); animation: naik .8s .84s var(--gerak) both; }
+.ke-guide a { color: var(--teks); font-weight: 640; }
+/* Daftar isi Beranda, menempel di bawah menu */
+.loncat { position: sticky; top: 71px; z-index: 15; padding: 0 var(--tepi); background: rgb(12 14 16 / .92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--garis); }
+.loncat .in { display: flex; align-items: center; gap: 6px; height: 48px; font-size: 14px; }
+.loncat span { margin-right: 10px; color: var(--redup); }
+.loncat a { padding: 6px 13px; border-radius: 99px; text-decoration: none; color: #c9ced2; transition: background-color .2s; }
+.loncat a:hover { background: rgb(255 255 255 / .08); color: #fff; }
+.loncat a[data-kini] { background: rgb(255 255 255 / .14); color: #fff; }
+@media (min-width: 961px) { html:has(.loncat) { scroll-padding-top: 118px; } }
+@media (max-width: 960px) { .loncat { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ke-guide { animation: none; } }

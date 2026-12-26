@@ -52,7 +52,7 @@ const TAMPILAN = {
     h("a.kanan-teks", { href: "#lupa" }, "Forgot password?")], "Log in", async d => {
     await ambil(db.auth.signInWithPassword(d));
     location.href = tujuan;
-  }), ["Belum punya akun? ", h("a", { href: "#daftar" }, "Sign up gratis")]),
+  }), ["Belum punya akun? ", h("a", { href: "#daftar" }, "Sign up gratis"), h("br"), "Tidak bisa masuk? ", h("a", { href: "guide.html#bantuan" }, "Lihat bantuan")]),
 
   daftar: () => tampil("Sign up", "Gratis. Satu akun untuk modul, dashboard, dan kartu member BTI.", formulir([
     kolom("nama_discord", "Username Discord", { autocomplete: "nickname", maxlength: 60, placeholder: "contoh: namamu_123" }),
@@ -62,7 +62,7 @@ const TAMPILAN = {
       options: { data: { nama_discord: d.nama_discord.trim(), no_whatsapp: d.no_whatsapp.trim() }, emailRedirectTo: alamat("akun.html") } }));
     if (session) location.href = tujuan;
     else cekEmail(d.email, "Klik tautan itu untuk mengaktifkan akun.");
-  }), ["Sudah punya akun? ", h("a", { href: "#masuk" }, "Log in")]),
+  }), ["Sudah punya akun? ", h("a", { href: "#masuk" }, "Log in"), h("br"), "Bingung? ", h("a", { href: "guide.html#akun" }, "Lihat cara daftar")]),
 
   lupa: () => tampil("Forgot password", "Isi email akunmu. Kami kirim tautan untuk membuat password baru.", formulir([
     kolom("email", "Email", { type: "email", autocomplete: "email" })], "Kirim tautan", async d => {

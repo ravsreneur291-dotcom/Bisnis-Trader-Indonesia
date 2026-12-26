@@ -193,3 +193,12 @@ dialog h2 { font-size: 26px; padding-right: 50px; }
 .notif:is(.berhasil, .welcome) i { background: rgb(111 211 155 / .16); color: var(--hijau); }
 .notif.kuning i { background: rgb(233 196 106 / .16); color: var(--kuning); }
 .notif.merah i { background: rgb(255 143 120 / .15); color: var(--merah); }
+
+/* Menu HP: bagian Beranda dipisah dari daftar halaman */
+.sub-menu { display: none; }
+@media (max-width: 960px) {
+  header nav { max-height: calc(100dvh - 70px); overflow-y: auto; }
+  .sub-menu { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 20px; }
+  .sub-menu b { width: 100%; font-size: 14px; font-weight: 600; color: var(--redup); }
+  header nav .sub-menu a { padding: 9px 15px; border: 1px solid var(--garis); border-radius: 99px; font-size: 15px; }
+}

@@ -247,10 +247,14 @@ function lonceng() {
   return [tombol, panel];
 }
 
+/* Menu atas hanya berisi HALAMAN. Bagian yang tinggal digulir di Beranda dikelompokkan di sini. */
+export const BAGIAN_BERANDA = [["visi", "Tentang BTI"], ["best-member", "Best Member"], ["tim", "Tim"], ["harga", "Daftar Premium"], ["faq", "FAQ"]];
+
 /* Kepala halaman menyesuaikan: pengunjung, member, atau admin */
 export async function kepala(aktif) {
-  const tautan = [["modul.html", "Modul"], ["index.html#best-member", "Best Member"], ["index.html#tim", "Tim"], ["index.html#harga", "Daftar Premium"], ["index.html#faq", "FAQ"]];
-  const nav = h("nav", { id: "menu", "aria-label": "Menu utama" }, tautan.map(([u, t]) => h("a", { href: u, "aria-current": u === aktif ? "page" : null }, t)));
+  const tautan = [["index.html", "Beranda"], ["modul.html", "Modul"], ["guide.html", "Guide"]];
+  const sub = h("div.sub-menu", {}, h("b", {}, "Isi halaman Beranda"), BAGIAN_BERANDA.map(([id, t]) => h("a", { href: "index.html#" + id }, t)));
+  const nav = h("nav", { id: "menu", "aria-label": "Menu utama" }, tautan.map(([u, t]) => h("a", { href: u, "aria-current": u === aktif ? "page" : null }, t)), sub);
   const kanan = h("div.kanan");
   const tombol = h("button.menu", { type: "button", "aria-label": "Buka menu", "aria-expanded": "false", "aria-controls": "menu" }, h("i"), h("i"));
   const el = h("header", {}, h("div.in", {}, logo(), nav, kanan, tombol));
@@ -262,7 +266,7 @@ export async function kepala(aktif) {
   let s = null;
   try { s = await saya(); } catch {}
   if (s) {
-    if (s.admin) nav.append(h("a", { href: "admin.html", "aria-current": aktif === "admin.html" ? "page" : null }, "Admin"));
+    if (s.admin) sub.before(h("a", { href: "admin.html", "aria-current": aktif === "admin.html" ? "page" : null }, "Admin"));
     kanan.append(...lonceng(), h("a.btn.kecil", { href: "akun.html" }, "Dashboard"));
   } else {
     kanan.append(h("a.btn.garis.kecil.daftar", { href: "masuk.html" }, "Log in"), h("a.btn.kecil", { href: "masuk.html#daftar" }, "Mulai di sini"));
@@ -287,7 +291,7 @@ export function kaki(k) {
     h("div.kolom", {},
       h("div", {}, logo(), h("p.kutip", {}, q?.isi || "")),
       h("div", {}, h("h3", {}, "Hubungi admin"), h("ul", {}, wa, h("li", {}, h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, "Discord " + d.discord_admin)))),
-      h("div", {}, h("h3", {}, "Jelajahi"), h("ul", {}, h("li", {}, h("a", { href: "modul.html" }, "Modul")), h("li", {}, h("a", { href: "index.html#best-member" }, "Best Member")), h("li", {}, h("a", { href: "index.html#founder" }, "Founder")), h("li", {}, h("a", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Server Discord"))))),
+      h("div", {}, h("h3", {}, "Jelajahi"), h("ul", {}, h("li", {}, h("a", { href: "modul.html" }, "Modul")), h("li", {}, h("a", { href: "guide.html" }, "Guide: cara pakai")), h("li", {}, h("a", { href: "index.html#best-member" }, "Best Member")), h("li", {}, h("a", { href: "index.html#founder" }, "Founder")), h("li", {}, h("a", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Server Discord"))))),
     h("p.risiko", {}, "Isi website dan modul bersifat edukasi, bukan nasihat keuangan. Trading berisiko dan hasil setiap orang berbeda."),
     h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " Bisnis Trader Indonesia"), h("span", {}, "website by nael"))));
   $("footer")?.remove();

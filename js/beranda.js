@@ -1,5 +1,5 @@
 import { db, ambil, konten, saya, katalog } from "./db.js";
-import { $, h, rupiah, amanUrl, tulisan, video, sampul, avatar, aksesModul, jam, munculkan, kepala, kaki, lencana, LEVEL, KET_LEVEL, JALUR, namaLevel } from "./ui.js";
+import { $, h, rupiah, amanUrl, tulisan, video, sampul, avatar, aksesModul, jam, munculkan, kepala, kaki, lencana, LEVEL, KET_LEVEL, JALUR, namaLevel, BAGIAN_BERANDA } from "./ui.js";
 import { pasangGrafik, pasangKoin } from "./grafik.js";
 
 const utama = $("#utama");
@@ -22,13 +22,24 @@ function dialog(judul, kepalaTambahan, isi) {
   d.showModal();
 }
 
+/* Daftar isi Beranda (laptop). Di HP isinya ada di menu garis tiga. */
+function loncat() {
+  const taut = BAGIAN_BERANDA.map(([id, t]) => h("a", { href: "#" + id }, t));
+  const el = h("nav.loncat", { "aria-label": "Isi halaman Beranda" }, h("div.in", {}, h("span", {}, "Di halaman ini"), taut));
+  const intip = new IntersectionObserver(d => d.forEach(e => { if (e.isIntersecting) taut.forEach(a => a.toggleAttribute("data-kini", a.hash === "#" + e.target.id)); else taut.find(a => a.hash === "#" + e.target.id)?.removeAttribute("data-kini"); }), { rootMargin: "-35% 0px -60% 0px" });
+  requestAnimationFrame(() => BAGIAN_BERANDA.forEach(([id]) => { const b = document.getElementById(id); if (b) intip.observe(b); }));
+  bersihkan.push(() => intip.disconnect());
+  return el;
+}
+
 function hero(k) {
   const kata = [...k.hero.judul.split(" ").map(t => [t]), ...k.hero.judul_terang.split(" ").map(t => [t, 1])];
   const el = h("section.hero", {}, h("div.in", {},
     h("h1", {}, kata.flatMap(([t, terang], i) => [h(terang ? "span.kata.terang" : "span.kata", { style: `--i:${i}` }, t), " "])),
     h("p.antar", {}, k.hero.isi),
     h("div.baris.aksi", {}, h("a.btn", { href: "masuk.html#daftar" }, "Mulai di sini"), h("a.btn.garis.sudah-akun", { href: "masuk.html" }, "Sudah punya akun? Log in")),
-    h("ol.alur", { "aria-label": "Alur bergabung" }, [["Sign up gratis", "Isi username Discord, WhatsApp, dan email"], ["Pilih FREE atau PREMIUM", "PREMIUM " + rupiah(k.harga.dasar) + " untuk 1 bulan"], ["Mulai belajar", "Buka modul, lalu kerjakan quiz"]].map(([t, x]) => h("li", {}, h("b", {}, t), h("span", {}, x))))),
+    h("ol.alur", { "aria-label": "Alur bergabung" }, [["Sign up gratis", "Isi username Discord, WhatsApp, dan email"], ["Pilih FREE atau PREMIUM", "PREMIUM " + rupiah(k.harga.dasar) + " untuk 1 bulan"], ["Mulai belajar", "Buka modul, lalu kerjakan quiz"]].map(([t, x]) => h("li", {}, h("b", {}, t), h("span", {}, x)))),
+    h("p.ke-guide", {}, "Masih bingung? ", h("a", { href: "guide.html" }, "Lihat cara pakainya, lengkap dengan gambar"))),
     h("small", {}, "Grafik ilustrasi, bukan data pasar"));
   if (k.tampilan.grafik === "tidak") el.lastChild.remove();
   else el.insertAdjacentHTML("afterbegin", '<svg class="grafik" aria-hidden="true"></svg>');
@@ -79,10 +90,11 @@ function bagianEvent() {
 const sesuaikan = () => saya().then(s => { if (s) utama.querySelectorAll('a[href="masuk.html#daftar"]').forEach(a => { a.href = "akun.html"; a.textContent = "Buka dashboard"; }); if (s) utama.querySelectorAll(".sudah-akun").forEach(a => { a.href = "modul.html"; a.textContent = "Lihat modul"; }); }).catch(() => {});
 
 function render(k) {
-  bersihkan.forEach(f => f());
+  bersihkan.forEach(f => f()); bersihkan = [];
   const f = k.founder, d = k.kontak;
   const tautVideo = k.hero.video_url && video(k.hero.video_url);
   utama.replaceChildren(
+    loncat(),
     hero(k),
     h("div.pita-jalan", { "aria-hidden": "true" }, h("div", {}, [0, 1].map(() => h("span", {}, k.manfaat.map(m => h("i", {}, m.judul)))))),
     tautVideo ? h("section.bagian", {}, h("div.in", { "data-muncul": true }, tautVideo)) : "",
@@ -114,7 +126,7 @@ function render(k) {
     h("section.bagian.ajakan", {}, h("div.in", { "data-muncul": true }, h("h2", {}, "Tumbuh sendirian itu lambat. ", h("span.terang", {}, "Bareng-bareng lebih jauh.")),
       h("div.baris.tengah", {}, h("a.btn", { href: "masuk.html#daftar" }, "Sign up gratis"), h("a.btn.garis", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Masuk server Discord")))));
   $(".wadah-koin").innerHTML = '<svg class="koin" aria-hidden="true"></svg>';
-  bersihkan = [pasangKoin($(".koin"))];
+  bersihkan.push(pasangKoin($(".koin")));
   if ($(".grafik")) bersihkan.push(pasangGrafik($(".grafik")));
   kaki(k);
   munculkan();
@@ -126,4 +138,9 @@ konten(k => {
   render(k);
   if (pertama && location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
   pertama = false;
+});
+/* Lompat ke satu bagian: isinya langsung terlihat, tidak menunggu animasi */
+addEventListener("click", e => {
+  const id = e.target.closest?.('a[href*="#"]')?.hash.slice(1);
+  if (id) document.getElementById(id)?.querySelectorAll(".muncul").forEach(x => x.classList.remove("muncul"));
 });

@@ -137,7 +137,7 @@ function kotakPremium() {
       h("div.pilihan", {}, [d.wa_1, d.wa_2].filter(Boolean).map((n, i) => h("a.btn" + (i ? ".garis" : ""), { href: linkWa(n, pesan), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp admin " + (i + 1))),
         h("button.btn.garis", { type: "button", onclick: () => salin(pesan) }, "Salin pesan untuk Discord")),
       h("p.petunjuk", {}, "Discord admin: ", h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, d.discord_admin)),
-      h("div.baris.ujung", {}, h("button.tautan", { type: "button", onclick: () => { ubahKode = true; tampil(); } }, "Ganti kode referral")));
+      h("div.baris.ujung", {}, h("button.tautan", { type: "button", onclick: () => { ubahKode = true; tampil(); } }, "Ganti kode referral"), h("a", { href: "guide.html#premium" }, "Lihat cara daftar premium")));
   }
   const kode = h("input", { id: "kode", maxlength: 40, autocomplete: "off", autocapitalize: "characters", value: o?.kode_referral || "" });
   const total = h("dd", { "aria-live": "polite" }, rupiah(k.harga.dasar)), ket = h("p.petunjuk", { role: "status" }), salah = h("p.salah-teks", { role: "alert", hidden: true });
@@ -160,7 +160,7 @@ function kotakPremium() {
     h("ul.ceklis", {}, ["Semua video dan modul Level 1 sampai Level 3", "Role Member di server Discord", "Pengumuman dan event khusus premium", "Kartu member versi perak"].map(x => h("li", {}, x))),
     h("form", { onsubmit: e => { e.preventDefault(); clearTimeout(jamHitung); proses(tombol, "Membuat order...", async () => { await ambil(db.rpc("buat_order", { p_kode: kode.value.trim() || null })); ubahKode = false; await muat(); tampil(); $("#premium").scrollIntoView({ block: "center" }); }, salah); } },
       h("div", {}, h("label", { for: "kode" }, "Kode referral (opsional)"), kode, ket),
-      h("dl.rincian", {}, h("div.total", {}, h("dt", {}, "Nominal untuk 1 bulan"), total)), salah, tombol));
+      h("dl.rincian", {}, h("div.total", {}, h("dt", {}, "Nominal untuk 1 bulan"), total)), salah, tombol, h("p.petunjuk", {}, "Baru pertama kali? ", h("a", { href: "guide.html#premium" }, "Lihat cara daftar premium, lengkap dengan gambar"))));
 }
 const STATUS_ORDER = { menunggu: "Menunggu", lunas: "Lunas", ditolak: "Ditolak", gratis: "Free" };
 function membership() {
