@@ -154,7 +154,7 @@ export function aksesModul(video) {
 export function kartuModul(m, selesai = new Set(), halang) {
   const n = m.video.filter(v => selesai.has(v.id)).length, menit = m.video.reduce((a, v) => a + v.menit, 0);
   return h("a.modul.sorot" + (halang ? ".kunci" : ""), { href: "modul.html?m=" + m.id, "data-muncul": true }, sampul(m), h("div.isi", {}, h("div.baris", {}, lencana(m.lulus ? "logam" : "biasa", (m.lulus ? "✓ " : "") + "Tahap " + m.tahap), aksesModul(m.video)), h("h3", {}, m.judul), h("p", {}, m.ringkasan),
-    h("div.bawah", {}, [m.video.length + " video & pelajaran", menit ? menit + " menit" : "", n ? n + " selesai" : ""].filter(Boolean).join(", "), n ? h("div.lajur", {}, h("i", { style: `width:${n / m.video.length * 100}%` })) : null,
+    h("div.bawah", {}, [m.video.length + " materi", menit ? menit + " menit" : "", n ? n + " selesai" : ""].filter(Boolean).join(", "), n ? h("div.lajur", {}, h("i", { style: `width:${n / m.video.length * 100}%` })) : null,
       h("p.ket-tahap", {}, halang ? `Terkunci. Selesaikan dulu: ${halang.judul}` : m.lulus ? m.nilai === null ? "Selesai" : `Quiz lulus, nilai ${m.nilai}` : m.soal ? m.nilai === null ? `Diakhiri quiz ${m.soal} soal` : `Quiz belum lulus, nilai terbaik ${m.nilai}` : null))));
 }
 

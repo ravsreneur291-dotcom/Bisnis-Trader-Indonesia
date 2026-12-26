@@ -388,3 +388,83 @@ label.kotak-isi { min-height: 56px; padding-left: 16px; cursor: pointer; }
 .tandai:has(:checked) span { opacity: 1; font-weight: 700; }
 dialog summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 480px) { .jenis-soal { grid-template-columns: 1fr; } }
+
+/* Materi: file di halaman belajar */
+.file-file { display: grid; gap: 18px; }
+.file { border: 1px solid var(--garis); border-radius: var(--r); background: var(--muka); overflow: hidden; }
+.file-kepala { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+.file-kepala > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.file-kepala small { display: block; font-size: 14px; color: var(--redup); }
+.file-isi:not(:empty) { border-top: 1px solid var(--garis); }
+.file-isi > .baris, .file-isi > .salah-teks { padding: 16px 18px; }
+.file-isi > .btn { margin: 0 18px 16px; }
+.file-isi video, .file-isi audio, .file-gambar { display: block; width: 100%; }
+.file-isi video { max-height: 70vh; background: #000; }
+.file-isi audio { padding: 14px 18px; }
+.memuat.kecil { margin: 40px auto; }
+.ikon-file { display: grid; place-items: center; flex: none; width: 42px; height: 48px; border-radius: 6px 13px 6px 6px; background: #4a5259; color: #fff; font-size: 12px; font-weight: 740; }
+.j-pdf { background: #b23a2a; } .j-slide { background: #b3541e; } .j-dokumen { background: #2456b8; } .j-tabel { background: #1c7d4d; } .j-gambar { background: #7a3fb0; } .j-audio, .j-video { background: #0f6e6a; }
+.pdf { display: flex; flex-direction: column; background: var(--muka); }
+.pdf-alat { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 14px; font-size: 15px; }
+.pdf-alat > :first-child { flex: 1; color: var(--redup); }
+.pdf-zum { display: flex; }
+.pdf-zum button:disabled { opacity: .3; }
+.pdf-gulung { --zum: 1; position: relative; height: min(78dvh, 1000px); overflow: auto; padding: 14px; background: #2a2e32; outline-offset: -2px; overscroll-behavior: contain; }
+.pdf-lembar { width: calc(100% * var(--zum)); margin-bottom: 14px; background: #fff; }
+.pdf-lembar canvas { display: block; width: 100%; height: 100%; }
+.pdf:fullscreen .pdf-gulung { flex: 1; height: auto; }
+.pdf:fullscreen .pdf-lembar { width: calc(min(100%, 1000px) * var(--zum)); margin-inline: auto; }
+/* Admin: memasang materi */
+.panduan { margin-bottom: 26px; }
+.panduan summary { min-height: 32px; font-size: 19px; font-weight: 680; cursor: pointer; }
+.panduan ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin: 18px 0; list-style: none; counter-reset: p; }
+.panduan li { counter-increment: p; font-size: 15px; line-height: 1.45; color: var(--redup); }
+.panduan li::before { content: counter(p); display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 10px; border-radius: 50%; background: var(--logam); color: #0b0d0e; font-weight: 740; }
+.panduan li b { display: block; color: var(--teks); font-size: 16px; }
+.panduan p { font-size: 15px; max-width: 62em; }
+.isi-modul small { margin-top: 1px; }
+.langkah-modul { margin: 24px 0 8px; }
+.langkah-modul small { font-size: 14px; }
+.seret { display: grid; justify-items: center; gap: 8px; padding: 30px 20px; border: 2px dashed rgb(255 255 255 / .28); border-radius: var(--r); text-align: center; transition: background-color .2s, border-color .2s; }
+.seret.siap { border-color: #fff; background: rgb(255 255 255 / .08); }
+.seret b { font-size: 19px; }
+.seret small { color: var(--redup); }
+.seret .baris { justify-content: center; margin-top: 8px; }
+.seret + .daftar, .seret + .hampa { margin-top: 20px; }
+dialog .seret { padding: 20px 14px; }
+.daftar-file { display: grid; gap: 10px; }
+.daftar-file:not(:empty) { margin-bottom: 14px; }
+.daftar-file li { display: flex; align-items: center; gap: 12px; }
+.daftar-file input { flex: 1; min-width: 0; }
+.daftar-file select { width: auto; flex: none; }
+.daftar-file small { flex: none; }
+.kabar:empty { display: none; }
+.jenis-soal { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.alat-tulis { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.alat-tulis button { min-height: 40px; padding: 0 14px; border: 1px solid rgb(255 255 255 / .2); border-radius: 9px; background: none; font-size: 14px; }
+.alat-tulis button:hover { background: rgb(255 255 255 / .08); }
+.waktu-quiz { max-width: 280px; margin-bottom: 18px; }
+.baca-soal ol { display: grid; gap: 8px; margin-top: 8px; padding-left: 24px; font-size: 16px; }
+.baca-soal small { display: block; color: var(--redup); }
+.baca-soal .rusak small { color: var(--merah); }
+@media (max-width: 560px) { .pdf-alat > :first-child { flex: 1 1 calc(100% - 110px); } .daftar-file li { flex-wrap: wrap; } .daftar-file input { flex: 1 1 calc(100% - 60px); } }
+/* Quiz: jodohkan, isian, waktu, ulasan */
+.jodoh { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.jodoh > div { display: grid; gap: 10px; align-content: start; grid-auto-rows: 1fr; }
+.jodoh .kotak { min-height: 72px; width: 100%; font-size: 17px; }
+.kotak.kanan:not(.w1, .w2, .w3, .w4) { --w: #363d44; }
+.kotak.aktif { outline: 3px solid #fff; outline-offset: 2px; }
+.jodoh .kotak:disabled { opacity: .75; }
+.isian input { min-height: 68px; font-size: 22px; font-weight: 600; border-width: 2px; border-radius: 16px; }
+.isian.pas input { border-color: var(--hijau); }
+.isian.keliru input { border-color: var(--merah); animation: goyang .4s; }
+.kuis-waktu { display: flex; align-items: center; gap: 14px; }
+.kuis-waktu div { flex: 1; height: 8px; border-radius: 9px; background: rgb(255 255 255 / .12); overflow: hidden; }
+.kuis-waktu i { display: block; height: 100%; border-radius: 9px; background: var(--kuning); transition: width .2s linear; }
+.kuis-waktu b { min-width: 2ch; text-align: right; font-size: 24px; font-variant-numeric: tabular-nums; }
+.kuis-waktu.mepet i { background: var(--merah); }
+.kuis-waktu.mepet b { color: var(--merah); }
+.ulasan { width: min(100%, 640px); text-align: left; }
+.ulasan ol { display: grid; gap: 14px; padding-left: 24px; }
+.ulasan ul, .ulasan ol ol { gap: 2px; list-style-position: outside; }
+@media (max-width: 560px) { .jodoh { gap: 10px; } .jodoh .kotak { padding: 10px 11px; gap: 9px; font-size: 15px; } .jodoh .kotak kbd { width: 26px; height: 26px; } }

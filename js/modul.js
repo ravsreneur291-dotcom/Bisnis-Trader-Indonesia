@@ -1,6 +1,7 @@
 // Katalog modul (modul.html) dan ruang belajar (modul.html?m=...&p=...)
 import { db, siap, ambil, ambilSemua, saya, konten, katalog, tahapnya, penghalang } from "./db.js";
 import { mainQuiz, rayakan } from "./quiz.js";
+import { tampilFile, tutupPdf } from "./materi.js";
 import { $, h, transisi, JALUR, KET_LEVEL, namaLevel, toast, proses, tulisan, video, sampul, lencana, lencanaAkses, aksesModul, kartuModul, kepala, kaki, kosong, munculkan } from "./ui.js";
 
 const utama = $("#utama");
@@ -31,7 +32,7 @@ async function halamanKatalog() {
   } }, t))); return el; };
   cari.oninput = gambar;
   utama.replaceChildren(h("div.in.halaman", {}, h("div.pembuka", {}, h("h1", {}, "Modul ", h("span.terang", {}, "pembelajaran")), h("p.redup", {}, "Belajar bertahap: selesaikan pelajarannya, lulus quiz, lalu tahap berikutnya terbuka. " + (aku?.premium ? "" : aku ? "Pelajaran PREMIUM butuh membership aktif." : "Log in untuk mulai dari Tahap 1."))),
-    aku?.admin ? h("div.baris.alat-admin", {}, h("a.btn.kecil", { href: "admin.html#modul" }, "+ Tambah modul & video")) : null,
+    aku?.admin ? h("div.baris.alat-admin", {}, h("a.btn.kecil", { href: "admin.html#modul" }, "+ Tambah modul & materi")) : null,
     h("div.alat-saring", {}, pil("akses", "Status", [["", "Semua"], ["free", "FREE"], ["premium", "PREMIUM"]]), pil("jalur", "Jalur", [["", "Semua jalur"], ...JALUR.map(j => [j, j])]), cari), badan));
   gambar();
   if (/^#level-[123]$/.test(location.hash)) $(location.hash)?.scrollIntoView({ behavior: "instant" });
@@ -59,7 +60,7 @@ async function ruang(id) {
     daftar.replaceChildren(...m.video.map((l, i) => h("li", {}, h("a", { href: `modul.html?m=${m.id}&p=${l.id}`, "aria-current": l === sekarang ? "true" : null, onclick: e => {
       if (e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault(); if (l !== sekarang) pindah(l);
-    } }, h("span.nomor" + (selesai.has(l.id) ? ".sudah" : ""), {}, selesai.has(l.id) ? "✓" : i + 1), h("span", {}, l.judul, h("small", {}, [l.ada_video ? "Video" : "Bacaan", l.menit ? l.menit + " menit" : "", boleh(l) || (!aku && l.akses === "free") ? "" : "terkunci"].filter(Boolean).join(", "))), lencanaAkses(l.akses)))),
+    } }, h("span.nomor" + (selesai.has(l.id) ? ".sudah" : ""), {}, selesai.has(l.id) ? "✓" : i + 1), h("span", {}, l.judul, h("small", {}, [l.isi_materi || "Segera hadir", l.menit ? l.menit + " menit" : "", boleh(l) || (!aku && l.akses === "free") ? "" : "terkunci"].filter(Boolean).join(", "))), lencanaAkses(l.akses)))),
       m.soal ? h("li.baris-quiz", {}, h("a", { href: `modul.html?m=${m.id}&p=quiz`, "aria-current": sekarang === QUIZ ? "true" : null, onclick: e => {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault(); if (sekarang !== QUIZ) pindah(QUIZ);
@@ -74,6 +75,7 @@ async function ruang(id) {
 
   async function buka(l) {
     sekarang = l;
+    tutupPdf();
     segarkan();
     const no = ++noMuat, i = m.video.indexOf(l);
     if (halang) {
@@ -91,7 +93,7 @@ async function ruang(id) {
     }
     layar.replaceChildren(h("div.memuat", { role: "status", "aria-label": "Memuat" }));
     let c;
-    try { c = await ambil(db.from("data_video").select("link_video,tulisan,file_path,file_nama").eq("id", l.id).maybeSingle()); }
+    try { c = await ambil(db.from("data_video").select("link_video,tulisan,daftar_file").eq("id", l.id).maybeSingle()); }
     catch (e) { if (no === noMuat) layar.replaceChildren(kosong("Gagal memuat pelajaran", e.message, h("button.btn", { onclick: () => buka(l) }, "Coba lagi"))); return; }
     if (no !== noMuat) return;
     const sebelum = m.video[i - 1], lain = [...m.video.slice(i + 1), ...m.video.slice(0, i)].filter(boleh);
@@ -104,17 +106,8 @@ async function ruang(id) {
       m.lulus = true; buka(l); toast("Modul ini tamat. Kerja bagus!"); rayakan();
     }) }, selesai.has(l.id) ? "Batalkan tanda selesai" : lanjut === QUIZ ? "Selesai, lanjut ke quiz" : lanjut ? "Selesai, lanjut" : "Tandai selesai");
     const sesudah = selesai.has(l.id) && (lanjut === QUIZ && !m.lulus ? h("button.btn", { type: "button", onclick: () => pindah(QUIZ) }, "Kerjakan quiz") : m.lulus && modulLanjut() ? tombolTahap(modulLanjut()) : null);
-    const berkas = c?.file_path ? h("button.berkas", { type: "button", onclick: () => {
-      const tab = open("", "_blank"); // dibuka sebelum menunggu supaya tidak diblokir browser
-      proses(berkas, "Membuka file...", async () => {
-        try {
-          const { signedUrl } = await ambil(db.storage.from("materi").createSignedUrl(c.file_path, 600));
-          if (tab) { tab.opener = null; tab.location.replace(signedUrl); } else location.href = signedUrl;
-        } catch (e) { tab?.close(); throw e; }
-      });
-    } }, h("b", {}, c.file_nama || "File materi"), h("span", {}, "Buka file")) : null;
-    layar.replaceChildren(...[c?.link_video ? video(c.link_video) : null, h("div.baris", {}, lencanaAkses(l.akses), lencana("biasa", namaLevel(m.level))), h("h2", {}, l.judul), c?.tulisan ? h("div.tulisan", {}, tulisan(c.tulisan)) : null, berkas,
-      !c || !(c.link_video || c.tulisan || c.file_path) ? h("p.redup", {}, "Isi pelajaran ini sedang disiapkan.") : null,
+    layar.replaceChildren(...[c?.link_video ? video(c.link_video) : null, h("div.baris", {}, lencanaAkses(l.akses), lencana("biasa", namaLevel(m.level))), h("h2", {}, l.judul), c?.tulisan ? h("div.tulisan", {}, tulisan(c.tulisan)) : null, c?.daftar_file.length ? tampilFile(c.daftar_file) : null,
+      !c || !(c.link_video || c.tulisan || c.daftar_file.length) ? h("p.redup", {}, "Isi pelajaran ini sedang disiapkan.") : null,
       h("div.baris.navigasi", {}, sebelum ? h("button.btn.garis", { type: "button", onclick: () => pindah(sebelum) }, "Sebelumnya") : null, tandai, sesudah || null)].filter(Boolean));
   }
 
@@ -130,11 +123,11 @@ async function ruang(id) {
     const x = modulLanjut(), lanjut = () => x ? tombolTahap(x) : h("a.btn", { href: "modul.html" }, "Lihat semua modul");
     const main = teks => h("button.btn" + (m.lulus ? ".garis" : ""), { type: "button", onclick: () => mainQuiz(m, { lanjut, saatNilai: r => { m.nilai = Math.max(m.nilai || 0, r.nilai); m.lulus ||= r.lulus; segarkan(); if (sekarang === QUIZ) bukaQuiz(); } }) }, teks);
     if (m.lulus) return kartu("Kamu sudah lulus", `Nilai terbaikmu ${m.nilai ?? "-"}. ` + (x ? "Tahap berikutnya sudah terbuka." : "Ini tahap terakhir di jalur " + m.jalur + " untuk saat ini."), lanjut(), main("Main lagi"));
-    kartu("Siap uji pemahamanmu?", "Satu soal sekali tampil, dan jawabannya langsung ketahuan. Tidak ada batas waktu, dan boleh diulang." + (m.nilai === null ? "" : ` Nilai terbaikmu sejauh ini ${m.nilai}.`), main("Mulai quiz"));
+    kartu("Siap uji pemahamanmu?", "Satu soal sekali tampil, dan jawabannya langsung ketahuan. " + (m.detik_per_soal ? `Waktumu ${m.detik_per_soal} detik per soal, ` : "Tidak ada batas waktu, ") + "dan boleh diulang." + (m.nilai === null ? "" : ` Nilai terbaikmu sejauh ini ${m.nilai}.`), main("Mulai quiz"));
   }
 
   utama.replaceChildren(h("div.in.halaman", {}, h("a.kembali", { href: "modul.html" }, "Semua modul"),
-    h("div.pembuka", {}, h("div.baris", {}, lencana("biasa", namaLevel(m.level)), lencana("biasa", "Jalur " + m.jalur), lencana("biasa", "Tahap " + m.tahap), aksesModul(m.video), m.status === "tayang" ? null : lencana("menunggu", "Belum tayang")), h("h1", {}, m.judul), h("p.redup", {}, m.ringkasan), aku?.admin ? h("div.baris", {}, h("a.btn.garis.kecil", { href: "admin.html#modul/" + m.id }, "Ubah video & quiz")) : null),
+    h("div.pembuka", {}, h("div.baris", {}, lencana("biasa", namaLevel(m.level)), lencana("biasa", "Jalur " + m.jalur), lencana("biasa", "Tahap " + m.tahap), aksesModul(m.video), m.status === "tayang" ? null : lencana("menunggu", "Belum tayang")), h("h1", {}, m.judul), h("p.redup", {}, m.ringkasan), aku?.admin ? h("div.baris", {}, h("a.btn.garis.kecil", { href: "admin.html#modul/" + m.id }, "Ubah materi & quiz")) : null),
     h("div.ruang", {}, layar, h("aside", { "aria-label": "Daftar pelajaran" }, hitungan, h("div.lajur", {}, lajur), daftar))));
   if (!m.video.length) { segarkan(); return layar.replaceChildren(h("p.redup", {}, "Pelajaran sedang disiapkan.")); }
   const dariAlamat = () => [...m.video, ...m.soal ? [QUIZ] : []].find(l => l.id === new URLSearchParams(location.search).get("p"));
