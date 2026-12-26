@@ -38,7 +38,7 @@ function hero(k) {
     h("h1", {}, kata.flatMap(([t, terang], i) => [h(terang ? "span.kata.terang" : "span.kata", { style: `--i:${i}` }, t), " "])),
     h("p.antar", {}, k.hero.isi),
     h("div.baris.aksi", {}, h("a.btn", { href: "masuk.html#daftar" }, "Mulai di sini"), h("a.btn.garis.sudah-akun", { href: "masuk.html" }, "Sudah punya akun? Log in")),
-    h("ol.alur", { "aria-label": "Alur bergabung" }, [["Sign up gratis", "Isi username Discord, WhatsApp, dan email"], ["Pilih FREE atau PREMIUM", "PREMIUM " + rupiah(k.harga.dasar) + " untuk 1 bulan"], ["Mulai belajar", "Buka modul, lalu kerjakan quiz"]].map(([t, x]) => h("li", {}, h("b", {}, t), h("span", {}, x)))),
+    h("ol.alur", { "aria-label": "Alur bergabung" }, [["Sign up gratis", "Isi username Discord dan email"], ["Pilih FREE atau PREMIUM", "PREMIUM " + rupiah(k.harga.dasar) + " untuk 1 bulan"], ["Mulai belajar", "Buka modul, lalu kerjakan quiz"]].map(([t, x]) => h("li", {}, h("b", {}, t), h("span", {}, x)))),
     h("p.ke-guide", {}, "Masih bingung? ", h("a", { href: "guide.html" }, "Lihat cara pakainya, lengkap dengan gambar"))),
     h("small", {}, "Grafik ilustrasi, bukan data pasar"));
   if (k.tampilan.grafik === "tidak") el.lastChild.remove();

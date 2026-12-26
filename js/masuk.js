@@ -64,8 +64,9 @@ const TAMPILAN = {
 
   daftar: () => tampil("Sign up", "Gratis. Satu akun untuk modul, dashboard, dan kartu member BTI.", formulir([
     kolom("nama_discord", "Username Discord", { autocomplete: "off", maxlength: 60, autocapitalize: "none", spellcheck: "false", placeholder: "contoh: namamu_123" }, "Salin persis dari Discord. Jangan buat nama baru, karena admin memakainya untuk mencarimu di server."), caraDiscord(),
-    kolom("no_whatsapp", "Nomor WhatsApp", { type: "tel", autocomplete: "tel", maxlength: 30, pattern: "[+\\d][\\d\\s\\-]{8,}", title: "Contoh: 081234567890", placeholder: "0812xxxxxxxx" }, "Hanya dilihat admin."),
-    kolom("email", "Email", { type: "email", autocomplete: "email" }, "Pakai email yang aktif dan bisa kamu buka. Kalau lupa password, kodenya hanya dikirim ke email ini."), kolomPassword(true)], "Sign up", async d => {
+    kolom("email", "Email", { type: "email", autocomplete: "email" }, "Pakai email yang aktif dan bisa kamu buka. Kalau lupa password, kodenya hanya dikirim ke email ini."),
+    kolom("no_whatsapp", "Nomor WhatsApp (opsional)", { type: "tel", required: false, autocomplete: "tel", maxlength: 30, pattern: "[+\\d][\\d\\s\\-]{8,}", title: "Contoh: 081234567890", placeholder: "0812xxxxxxxx" }, "Boleh dikosongkan. Kalau diisi, kamu juga bisa Log in pakai nomor ini. Hanya dilihat admin."),
+    kolomPassword(true)], "Sign up", async d => {
     const nama_discord = usernameDiscord(d.nama_discord);
     const { session } = await ambil(db.auth.signUp({ email: d.email, password: d.password,
       options: { data: { nama_discord, no_whatsapp: d.no_whatsapp.trim() }, emailRedirectTo: alamat("akun.html") } }));
@@ -78,7 +79,7 @@ const TAMPILAN = {
     await layanan("minta-kode", { kontak: d.email });
     kontakKode = d.email;
     location.hash = "kode";
-  }), ["Lupa emailnya? Log in pakai nomor WhatsApp, atau ", h("a", { href: "guide.html#bantuan" }, "minta bantuan admin"), h("br"), h("a", { href: "#masuk" }, "Kembali ke Log in")]),
+  }), ["Lupa emailnya? Kalau dulu kamu mengisi nomor WhatsApp, Log in pakai nomor itu. Atau ", h("a", { href: "guide.html#bantuan" }, "minta bantuan admin"), h("br"), h("a", { href: "#masuk" }, "Kembali ke Log in")]),
 
   kode: () => !kontakKode ? TAMPILAN.lupa() : tampil("Masukkan kode", h("span", {}, "Kalau ", h("b", {}, kontakKode), " terdaftar, kodenya sudah dikirim dan berlaku 10 menit. Tidak ada? Lihat folder spam, dan pastikan ini email yang kamu pakai waktu Sign up."), formulir([
     kolom("kode", "Kode 6 angka", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", pattern: "\\s*(\\d\\s*){6}", maxlength: 12, title: "6 angka" }), kolomPassword(true)], "Simpan password", async d => {

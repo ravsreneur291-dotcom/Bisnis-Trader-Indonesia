@@ -218,7 +218,7 @@ function profil() {
     aku = await saya(true); tampil(); toast("Profil tersimpan");
   }, salah); } },
     h("div.dua", {}, h("div.kolom-discord", {}, kolom("nama_discord", "Username Discord", h("input", { maxlength: 60, required: true, autocapitalize: "none" }), "Salin persis dari Discord."), caraDiscord()), kolom("nama_lengkap", "Nama lengkap", h("input", { maxlength: 80, autocomplete: "name" }))),
-    h("div.dua", {}, kolom("no_whatsapp", "Nomor WhatsApp", h("input", { type: "tel", required: true, maxlength: 30, autocomplete: "tel" }), "Hanya dilihat admin."), kolom("kota", "Kota", h("input", { maxlength: 60 }))),
+    h("div.dua", {}, kolom("no_whatsapp", "Nomor WhatsApp", h("input", { type: "tel", maxlength: 30, autocomplete: "tel" }), "Boleh dikosongkan. Hanya dilihat admin."), kolom("kota", "Kota", h("input", { maxlength: 60 }))),
     h("div.dua", {}, kolom("minat", "Minat", minat), kolom("usaha", "Usaha atau kegiatan", h("input", { maxlength: 80, placeholder: "contoh: PT Software House" }))),
     kolom("instagram", "Instagram (opsional)", h("input", { maxlength: 80, placeholder: "username", autocapitalize: "none" })),
     kolom("bio", "Tentang kamu", h("textarea", { maxlength: 300, placeholder: "Sedang membangun apa? Mau belajar apa?" })),

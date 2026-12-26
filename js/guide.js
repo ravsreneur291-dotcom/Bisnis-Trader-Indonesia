@@ -10,7 +10,7 @@ const TOPIK = {
   akun: { nama: "Buat akun", ket: "Gratis, sekitar 1 menit", judul: "Cara membuat akun", langkah: k => [
     ["Klik Mulai di sini", "Tombolnya ada di pojok kanan atas dan di tengah halaman Beranda.", "akun-1"],
     ["Isi username Discord", "Salin persis dari Discord, bukan nama buatan sendiri. Di Discord, buka profilmu. Username-nya tulisan kecil di bawah nama tampilan, contohnya namamu_123.", "akun-discord"],
-    ["Isi sisanya, lalu klik Sign up", "Nomor WhatsApp, email, dan password minimal 8 karakter. Catat email dan password-nya.", "akun-2"],
+    ["Isi sisanya, lalu klik Sign up", "Email dan password minimal 8 karakter wajib diisi. Nomor WhatsApp boleh dikosongkan. Catat email dan password-nya.", "akun-2"],
     ["Selesai, kamu masuk ke Dashboard", "Akunmu langsung aktif. Tidak ada email konfirmasi yang perlu ditunggu.", "akun-3"]],
     aksi: ["masuk.html#daftar", "Buat akun sekarang", "akun.html", "Buka Dashboard"] },
   belajar: { nama: "Mulai belajar", ket: "Modul, PDF, video, dan quiz", judul: "Cara belajar di modul", langkah: () => [
@@ -38,7 +38,7 @@ const BANTUAN = [
   ["Salah menulis username Discord", ["Buka ", ["akun.html#profil", "Profil"], " di Dashboard, betulkan namanya, lalu simpan. Pakai username yang kecil di bawah nama tampilanmu di Discord."]],
   ["Tidak ada email masuk setelah Sign up", ["Itu normal. Akunmu langsung aktif tanpa konfirmasi email, jadi langsung saja Log in."]],
   ["Muncul tulisan \"Email ini sudah punya akun\"", ["Kamu sudah pernah mendaftar dengan email itu. Klik ", ["masuk.html", "Log in"], " dan pakai password yang dulu."]],
-  ["Lupa email yang dipakai daftar", ["Log in pakai nomor WhatsApp yang kamu isi waktu Sign up. Password-nya sama. Emailmu tertulis di Profil."]],
+  ["Lupa email yang dipakai daftar", ["Kalau waktu Sign up kamu mengisi nomor WhatsApp, Log in pakai nomor itu. Password-nya sama, dan emailmu tertulis di Profil. Kalau nomornya tidak diisi, chat admin dan sebutkan username Discord-mu."]],
   ["Lupa password", ["Di halaman Log in, klik Forgot password, lalu isi email yang kamu pakai waktu Sign up. Kami kirim kode 6 angka ke email itu untuk membuat password baru. Kalau tidak datang, cek folder spam atau chat admin di bawah."]],
   ["Modulnya terkunci", ["Kalau tertulis nama tahap, selesaikan dan luluskan quiz tahap itu dulu. Kalau tertulis PREMIUM, kamu perlu ", ["#premium", "daftar Premium"], "."]],
   ["Quiz belum bisa dibuka", ["Masih ada pelajaran yang belum ditandai selesai. Buka pelajarannya, lalu klik Selesai."]],
