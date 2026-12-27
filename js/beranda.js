@@ -1,6 +1,7 @@
 import { db, ambil, konten, saya, katalog } from "./db.js";
 import { $, h, rupiah, amanUrl, tulisan, video, sampul, avatar, aksesModul, jam, munculkan, kepala, kaki, lencana, LEVEL, KET_LEVEL, JALUR, namaLevel, BAGIAN_BERANDA, paketPremium } from "./ui.js";
 import { pasangGrafik, pasangKoin } from "./grafik.js";
+import { kalimatBesar, bagianAkun, orbit, relPosisi, sinar } from "./hiasan.js";
 
 const utama = $("#utama");
 let bersihkan = [];
@@ -95,17 +96,21 @@ function render(k) {
   const tautVideo = k.hero.video_url && video(k.hero.video_url);
   utama.replaceChildren(
     loncat(),
+    relPosisi([["visi", "Tentang BTI"], ["akun", "Kartu member"], ["modul", "Modul"], ["best-member", "Best Member"], ["manfaat", "Yang kamu dapat"], ["founder", "Founder"], ["tim", "Tim"], ["harga", "Daftar Premium"], ["faq", "FAQ"]], bersihkan),
     hero(k),
     h("div.pita-jalan", { "aria-hidden": "true" }, h("div", {}, [0, 1].map(() => h("span", {}, k.manfaat.map(m => h("i", {}, m.judul)))))),
+    kalimatBesar("Dari pemula jadi *paham*. Dari ide jadi *usaha*. BTI adalah *teman bertumbuh* kamu di dunia bisnis dan trading."),
     tautVideo ? h("section.bagian", {}, h("div.in", { "data-muncul": true }, tautVideo)) : "",
     h("section.bagian", { id: "visi" }, h("div.in.visi", {},
       h("div", { "data-muncul": true }, h("h2", {}, k.visi.judul), h("div.tulisan.redup", {}, tulisan(k.visi.isi))),
       h("div", {}, h("h2", { "data-muncul": true }, "Misi kami"), h("ul.misi", {}, k.misi.map(m => h("li", { "data-muncul": true }, h("h3", {}, m.judul), h("p", {}, m.isi))))))),
+    bagianAkun(),
     bagianModul(),
     bagianBest(),
     bagianEvent(),
     h("section.bagian", { id: "manfaat" }, h("div.in", {},
       kepalaBagian("Yang kamu dapat", "di komunitas BTI"),
+      orbit(k.manfaat, bersihkan),
       h("ul.manfaat", {}, k.manfaat.map(m => h("li.sorot", { "data-muncul": true }, h("h3", {}, m.judul), h("p", {}, m.isi)))),
       h("div.wadah-koin", {}))),
     k.testimoni.length ? h("section.bagian", {}, h("div.in", {}, kepalaBagian("Kata", "para member"),
@@ -127,7 +132,7 @@ function render(k) {
           h("a.btn.lebar" + (i === semua.length - 1 ? "" : ".garis"), { href: "akun.html?paket=" + p.bulan + "#membership" }, "Pilih " + p.bulan + " bulan"), h("p.petunjuk", {}, "Punya kode referral? Potongannya dihitung saat pengajuan.")))))),
     h("section.bagian", { id: "faq" }, h("div.in.tanya", {}, kepalaBagian("Tanya", "jawab"),
       h("div", {}, k.faq.map(q => h("details", { name: "faq", "data-muncul": true }, h("summary", {}, q.tanya), h("p", {}, q.jawab)))))),
-    h("section.bagian.ajakan", {}, h("div.in", { "data-muncul": true }, h("h2", {}, "Tumbuh sendirian itu lambat. ", h("span.terang", {}, "Bareng-bareng lebih jauh.")),
+    h("section.bagian.ajakan", {}, sinar(), h("div.in", { "data-muncul": true }, h("h2", {}, "Tumbuh sendirian itu lambat. ", h("span.terang", {}, h("span.utuh", {}, "Bareng-bareng"), " lebih jauh.")),
       h("div.baris.tengah", {}, h("a.btn", { href: "masuk.html#daftar" }, "Sign up gratis"), h("a.btn.garis", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Masuk server Discord")))));
   $(".wadah-koin").innerHTML = '<svg class="koin" aria-hidden="true"></svg>';
   bersihkan.push(pasangKoin($(".koin")));
