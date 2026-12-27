@@ -55,14 +55,14 @@ async function logIn(kontak, password) {
 let kontakKode = ""; // yang sedang dikirimi kode
 
 const TAMPILAN = {
-  masuk: () => tampil("Log in", "Lanjutkan belajarmu di Komunitas BTI.", formulir([
+  masuk: () => tampil("Log in", "Lanjutkan belajarmu di Clyton Business Community.", formulir([
     kolomKontak(), kolomPassword(),
     h("a.kanan-teks", { href: "#lupa" }, "Forgot password?")], "Log in", async d => {
     await logIn(d.kontak, d.password);
     location.href = tujuan;
   }), ["Belum punya akun? ", h("a", { href: "#daftar" }, "Sign up gratis"), h("br"), "Tidak bisa masuk? ", h("a", { href: "guide.html#bantuan" }, "Lihat bantuan")]),
 
-  daftar: () => tampil("Sign up", "Gratis. Satu akun untuk modul, dashboard, dan kartu member BTI.", formulir([
+  daftar: () => tampil("Sign up", "Gratis. Satu akun untuk modul, dashboard, dan kartu member.", formulir([
     kolom("nama_discord", "Username Discord", { autocomplete: "off", maxlength: 60, autocapitalize: "none", spellcheck: "false", placeholder: "contoh: namamu_123" }, "Salin persis dari Discord. Jangan buat nama baru, karena admin memakainya untuk mencarimu di server."), caraDiscord(),
     kolom("email", "Email", { type: "email", autocomplete: "email" }, "Pakai email yang aktif dan bisa kamu buka. Kalau lupa password, kodenya hanya dikirim ke email ini."),
     kolom("no_whatsapp", "Nomor WhatsApp (opsional)", { type: "tel", required: false, autocomplete: "tel", maxlength: 30, pattern: "[+\\d][\\d\\s\\-]{8,}", title: "Contoh: 081234567890", placeholder: "0812xxxxxxxx" }, "Boleh dikosongkan. Kalau diisi, kamu juga bisa Log in pakai nomor ini. Hanya dilihat admin."),

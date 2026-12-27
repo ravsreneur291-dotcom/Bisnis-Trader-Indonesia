@@ -111,7 +111,7 @@ async function ringkasan() {
 const perluDiingatkan = m => m.peran !== "admin" && (m.keadaan === "segera" || (sisaHari(m) !== null && sisaHari(m) <= 0 && sisaHari(m) > -14));
 const teksSisa = m => { const s = sisaHari(m); return s === null ? null : s > 1 ? `${s} hari lagi` : s === 1 ? "Kurang dari 1 hari" : s > -1 ? "Habis hari ini" : `Lewat ${-s} hari`; };
 const warnaMasa = m => m.peran === "admin" ? "" : m.keadaan === "segera" ? "baris-kuning" : sisaHari(m) !== null && sisaHari(m) <= 0 ? "baris-merah" : "";
-const pesanMasa = m => `Halo ${m.nama_discord}, ini admin BTI. Masa premium kamu ${sisaHari(m) > 0 ? "akan habis" : "sudah habis"} pada ${tanggal(m.premium_sampai)}. Kalau mau lanjut, buka ${new URL("akun.html#membership", location.href).href} lalu klik Ajukan premium. Terima kasih!`;
+const pesanMasa = m => `Halo ${m.nama_discord}, ini admin Clyton Business Community. Masa premium kamu ${sisaHari(m) > 0 ? "akan habis" : "sudah habis"} pada ${tanggal(m.premium_sampai)}. Kalau mau lanjut, buka ${new URL("akun.html#membership", location.href).href} lalu klik Ajukan premium. Terima kasih!`;
 function tabelMasa(d) {
   return tabel(["Member", "Berlaku sampai", "Sisa", ""], d.sort((a, b) => a.premium_sampai < b.premium_sampai ? -1 : 1).map(m => Object.assign([h("div", {}, h("b", {}, m.nama_discord || m.email), h("small", {}, m.no_whatsapp || m.email)), tanggal(m.premium_sampai), lencana(sisaHari(m) > 0 ? "menunggu" : "kedaluwarsa", teksSisa(m)),
     h("div.baris", {}, wa(m.no_whatsapp, pesanMasa(m), "Ingatkan"), tombol("Atur", () => aturMember(m)))], { kelas: warnaMasa(m) })), "Tidak ada premium yang segera habis.");
@@ -185,7 +185,7 @@ function hapusMember(m) {
 function aturMember(m) {
   const p = pilihMasa(m.status, m.premium_sampai), peran = pilih(m.peran, [["member", "Member"], ["admin", "Admin (akses penuh)"]]);
   const info = [["No. member", m.nomor_member], ["Nama lengkap", m.nama_lengkap], ["Kota", m.kota], ["Minat", m.minat], ["Usaha", m.usaha], ["Tentang", m.bio]].filter(x => x[1]);
-  dialog(m.nama_discord || m.email, [h("dl.rincian", {}, info.map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b)))), h("button.tautan", { type: "button", onclick: e => { e.target.closest("dialog").close(); gantiNama(m); } }, "Ganti nama Discord"), h("div.dua", {}, kolom("Status", p.t), kolom("Peran", peran)), p.masa, h("div.baris", {}, wa(m.no_whatsapp, `Halo ${m.nama_discord}, ini admin BTI.`))], "Simpan", async () => {
+  dialog(m.nama_discord || m.email, [h("dl.rincian", {}, info.map(([a, b]) => h("div", {}, h("dt", {}, a), h("dd", {}, b)))), h("button.tautan", { type: "button", onclick: e => { e.target.closest("dialog").close(); gantiNama(m); } }, "Ganti nama Discord"), h("div.dua", {}, kolom("Status", p.t), kolom("Peran", peran)), p.masa, h("div.baris", {}, wa(m.no_whatsapp, `Halo ${m.nama_discord}, ini admin Clyton Business Community.`))], "Simpan", async () => {
     await ambil(db.rpc("admin_atur_member", { p_member: m.id, p_status: p.t.value, p_sampai: p.t.value === "premium" ? akhirHari(p.s.value) : null, p_peran: peran.value }));
     toast("Member diperbarui"); tampil();
   });
@@ -202,8 +202,8 @@ function tabelOrder(daftar, akun, saatKosong) {
         o.jenis === "premium" ? tombol("Ubah", () => ubahOrder(o)) : null, wa(m?.no_whatsapp || o.kontak, m ? pesanOrder(o, m) : undangan(o), m ? "WhatsApp" : "Undang"))];
   }), saatKosong);
 }
-const pesanOrder = (o, m) => `Halo ${o.nama_discord}, ini admin BTI. ` + (o.status === "lunas" ? `Pembayaran order ${o.order_id} sudah kami terima${m.premium_sampai ? ` dan premium kamu aktif sampai ${tanggal(m.premium_sampai)}` : ""}. Selamat belajar!` : o.status === "menunggu" ? `Order ${o.order_id} sebesar ${rupiah(o.total_bayar)} sudah masuk. Ini cara pembayarannya: ` : `Order ${o.order_id} belum bisa kami verifikasi. Boleh kirim bukti pembayarannya?`);
-const undangan = o => `Halo dari BTI! Sekarang modul belajar ada di website. Sign up di ${new URL("masuk.html#daftar", location.href).href} ` + (o.status === "lunas" && o.nama_discord ? `pakai username Discord ${rapiNama(o.nama_discord)} dan email yang aktif. Kamu sudah pernah bayar, jadi PREMIUM-mu langsung aktif.` : "pakai username Discord kamu dan email yang aktif ya.");
+const pesanOrder = (o, m) => `Halo ${o.nama_discord}, ini admin Clyton Business Community. ` + (o.status === "lunas" ? `Pembayaran order ${o.order_id} sudah kami terima${m.premium_sampai ? ` dan premium kamu aktif sampai ${tanggal(m.premium_sampai)}` : ""}. Selamat belajar!` : o.status === "menunggu" ? `Order ${o.order_id} sebesar ${rupiah(o.total_bayar)} sudah masuk. Ini cara pembayarannya: ` : `Order ${o.order_id} belum bisa kami verifikasi. Boleh kirim bukti pembayarannya?`);
+const undangan = o => `Halo dari Clyton Business Community! Sekarang modul belajar ada di website. Sign up di ${new URL("masuk.html#daftar", location.href).href} ` + (o.status === "lunas" && o.nama_discord ? `pakai username Discord ${rapiNama(o.nama_discord)} dan email yang aktif. Kamu sudah pernah bayar, jadi PREMIUM-mu langsung aktif.` : "pakai username Discord kamu dan email yang aktif ya.");
 function ubahOrder(o) {
   const t = h("input", { type: "number", min: 0, value: o.total_bayar ?? "" }), k = h("input", { maxlength: 40, value: o.kode_referral || "" }), c = h("textarea", { maxlength: 400, value: o.catatan }), n = h("input", { maxlength: 60, autocapitalize: "none", spellcheck: "false", value: o.nama_discord });
   dialog("Order " + o.order_id, [o.member_id ? null : kolom("Username Discord", n, "Harus sama persis dengan yang ia pakai waktu Sign up. Kalau order ini lunas dan namanya cocok, PREMIUM langsung aktif sendiri."), kolom("Total bayar (rupiah)", t), kolom("Kode referral", k), kolom("Catatan admin", c)], "Simpan", async () => {
@@ -506,7 +506,7 @@ const KELOLA = {
     bidang: [["nama_discord", "Nama Discord", "wajib"], ["gelar", "Gelar, contoh: Member paling aktif"], ["usaha", "Usaha atau kegiatan, contoh: PT Software House"], ["periode", "Periode, contoh: Januari 2027"], ["cerita", "Kenapa ia terpilih", "panjang"], ["tautan", "Link usahanya (opsional)", "tautan"], ["foto", "Foto (opsional)", "gambar"], ["tampil", "Tampilkan di website", "centang"]],
     kecil: b => [b.gelar, b.usaha].filter(Boolean).join(", ") || "-", cap: b => lencana(b.tampil ? "hijau" : "menunggu", b.tampil ? "Tampil" : "Disembunyikan") },
   data_event: { judul: "Event", ket: "Jadwal acara. Muncul di dashboard member, dan di halaman depan kalau untuk semua.", satu: "event", nama: "judul", urut: q => q.order("waktu_mulai", { ascending: false }),
-    bidang: [["judul", "Nama acara", "wajib"], ["waktu_mulai", "Waktu mulai", "waktu"], ["tempat", "Tempat, contoh: Discord BTI"], ["keterangan", "Keterangan", "panjang"], ["tautan", "Link acara (opsional)", "tautan"], ["untuk", "Untuk siapa", UNTUK]],
+    bidang: [["judul", "Nama acara", "wajib"], ["waktu_mulai", "Waktu mulai", "waktu"], ["tempat", "Tempat, contoh: Discord Clyton Business Community"], ["keterangan", "Keterangan", "panjang"], ["tautan", "Link acara (opsional)", "tautan"], ["untuk", "Untuk siapa", UNTUK]],
     kecil: b => jam(b.waktu_mulai) + ", " + b.tempat, cap: b => [new Date(b.waktu_mulai) < new Date() ? lencana("biasa", "Sudah lewat") : null, b.untuk === "premium" ? lencanaAkses("premium") : null] },
   pengumuman: { judul: "Pengumuman", ket: "Muncul di dashboard member.", satu: "pengumuman", nama: "judul", urut: q => q.order("dibuat_pada", { ascending: false }),
     bidang: [["judul", "Judul", "wajib"], ["isi", "Isi", "panjang"], ["untuk", "Untuk siapa", UNTUK]], kecil: b => tanggal(b.dibuat_pada), cap: b => b.untuk === "premium" ? lencanaAkses("premium") : lencana("biasa", "Semua member") }
@@ -518,7 +518,7 @@ const kelola = tabelNama => async () => {
       if (jenis === "gambar") { const g = kolomGambar(label, b?.[k]); return [k, g.el, g.nilai]; }
       if (jenis === "centang") { const c = centang(label, b?.[k] ?? true); return [k, c.el, () => c.i.checked]; }
       if (Array.isArray(jenis)) { const s = pilih(b?.[k] || jenis[0][0], jenis); return [k, kolom(label, s), () => s.value]; }
-      const el = jenis === "panjang" ? h("textarea", { maxlength: 1500, value: b?.[k] || "" }) : h("input", { type: { waktu: "datetime-local", tautan: "url" }[jenis] || "text", maxlength: 200, required: jenis === "wajib" || jenis === "waktu", value: jenis === "waktu" ? isoLokal(b?.[k]) : b?.[k] ?? (k === "tempat" ? "Discord BTI" : "") });
+      const el = jenis === "panjang" ? h("textarea", { maxlength: 1500, value: b?.[k] || "" }) : h("input", { type: { waktu: "datetime-local", tautan: "url" }[jenis] || "text", maxlength: 200, required: jenis === "wajib" || jenis === "waktu", value: jenis === "waktu" ? isoLokal(b?.[k]) : b?.[k] ?? (k === "tempat" ? "Discord Clyton Business Community" : "") });
       return [k, kolom(label, el), () => jenis === "waktu" ? new Date(el.value).toISOString() : el.value.trim()];
     });
     dialog((b ? "Ubah " : "Tambah ") + K.satu, isian.map(x => x[1]), "Simpan", async () => {

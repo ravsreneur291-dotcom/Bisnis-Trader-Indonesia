@@ -212,10 +212,25 @@ addEventListener("pointermove", e => {
   el.style.setProperty("--my", e.clientY - r.top + "px");
 }, { passive: true });
 
-export const MARK = '<svg viewBox="0 0 254 224" aria-hidden="true"><path d="M154 0h99l-14 97-51 33 12-91H90zM10 134l136-83-12 141-46 30 11-114-51 28-6 45-41 27z" fill="currentColor"/></svg>';
+/* Logo Clyton. Warnanya mengikuti warna teks; tiap gambar butuh id gradasi sendiri. */
+const GRADASI = [["a", "440 690 460 850", [0, .98, 1, .8]], ["b", "610 560 640 790", [0, .98, .45, .84, 1, .46]], ["c", "790 400 850 680", [0, 1, .45, .84, .75, .58, 1, .26]], ["d", "480 862 850 760", [0, .95, .45, .45, 1, .3]], ["e", "990 455 960 620", [0, .8, .5, .86, 1, 1]]];
+let nomorLogo = 0;
+export function gambarLogo() {
+  const k = "logo" + ++nomorLogo, isi = GRADASI.map(([id, arah, s]) => {
+    const [x1, y1, x2, y2] = arah.split(" "); let henti = "";
+    for (let i = 0; i < s.length; i += 2) henti += `<stop offset="${s[i]}" stop-color="currentColor" stop-opacity="${s[i + 1]}"/>`;
+    return `<linearGradient id="${k + id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${henti}</linearGradient>`;
+  }).join("");
+  const bidang = (id, d) => `<path fill="url(#${k + id})" d="${d}"/>`;
+  return `<svg viewBox="244 341 811 553" aria-hidden="true"><defs>${isi}</defs>`
+    + bidang("a", "M381 735 534 655 525 690 496 811 352 865z") + bidang("b", "M546 605 706 518 697 552 652 763 576 801 605 650 525 690z")
+    + bidang("c", "M718 465 942 342 877 656Q812 710 733 747L780 511 697 552z") + bidang("d", "M859 729 842 797Q660 850 480 868 700 815 859 729z")
+    + bidang("e", "M245 893C480 868 712 785 862 667 985 570 1030 463 929 453 1010 452 1054 492 1054 527 1054 610 950 682 859 730 690 824 480 888 245 893z") + "</svg>";
+}
 export function logo() {
   const a = h("a.logo", { href: "index.html" });
-  a.innerHTML = MARK + "<span><b>BTI</b><span>Bisnis Trader Indonesia</span></span>";
+  a.setAttribute("aria-label", "Clyton Business Community");
+  a.innerHTML = gambarLogo() + "<span><b>Clyton</b><span>Business Community</span></span>";
   return a;
 }
 
@@ -256,7 +271,7 @@ function lonceng() {
 }
 
 /* Menu atas hanya berisi HALAMAN. Bagian yang tinggal digulir di Beranda dikelompokkan di sini. */
-export const BAGIAN_BERANDA = [["visi", "Tentang BTI"], ["best-member", "Best Member"], ["tim", "Tim"], ["harga", "Daftar Premium"], ["faq", "FAQ"]];
+export const BAGIAN_BERANDA = [["visi", "Tentang kami"], ["best-member", "Best Member"], ["tim", "Tim"], ["harga", "Daftar Premium"], ["faq", "FAQ"]];
 
 /* Kepala halaman menyesuaikan: pengunjung, member, atau admin */
 export async function kepala(aktif) {
@@ -301,7 +316,7 @@ export function kaki(k) {
       h("div", {}, h("h3", {}, "Hubungi admin"), h("ul", {}, wa, h("li", {}, h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, "Discord " + d.discord_admin)))),
       h("div", {}, h("h3", {}, "Jelajahi"), h("ul", {}, h("li", {}, h("a", { href: "modul.html" }, "Modul")), h("li", {}, h("a", { href: "guide.html" }, "Guide: cara pakai")), h("li", {}, h("a", { href: "index.html#best-member" }, "Best Member")), h("li", {}, h("a", { href: "index.html#founder" }, "Founder")), h("li", {}, h("a", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Server Discord"))))),
     h("p.risiko", {}, "Isi website dan modul bersifat edukasi, bukan nasihat keuangan. Trading berisiko dan hasil setiap orang berbeda."),
-    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " Bisnis Trader Indonesia"), h("span", {}, "website by nael"))));
+    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " Clyton Business Community"), h("span", {}, "website by nael"))));
   $("footer")?.remove();
   document.body.append(el);
 }

@@ -34,7 +34,7 @@ main { background: radial-gradient(60% 480px at 85% 0, rgb(178 192 204 / .1), tr
 .sisi > :not(.air) { position: relative; }
 .kartu-member .atas { display: flex; justify-content: space-between; align-items: center; font-size: 3.6cqw; }
 .merek { display: flex; align-items: center; gap: 2.6cqw; font-size: 2.9cqw; line-height: 1.25; }
-.merek svg { width: 10cqw; }
+.merek svg { width: 13cqw; }
 .merek b { display: block; font-size: 4.3cqw; font-stretch: 122%; letter-spacing: .01em; }
 .jenis { padding: 1cqw 3cqw; border: 1px solid currentColor; border-radius: 99px; font-weight: 700; font-size: 3.1cqw; }
 .tengah-kartu { display: grid; grid-template-columns: auto 1fr auto; gap: 4cqw; align-items: center; }

@@ -75,7 +75,7 @@ function bagianBest() {
     wadah.replaceChildren(d.length ? h("ul.daftar-best", {}, d.map(kartuBest)) : h("div.best-kosong", { "data-muncul": true }, h("span.piala", { "aria-hidden": "true" }), h("h3", {}, "Best Member pertama segera diumumkan"), h("p.redup", {}, "Aktif di Discord, bagikan hasil belajarmu, dan bantu member lain. Bisa jadi namamu yang tampil di sini."), h("a.btn.garis", { href: "masuk.html#daftar" }, "Sign up gratis")));
     munculkan(wadah); sesuaikan();
   });
-  return h("section.bagian", { id: "best-member" }, h("div.in", {}, kepalaBagian("Best Member", "of BTI", "Member yang paling berkontribusi, beserta usaha yang sedang ia bangun."), wadah));
+  return h("section.bagian", { id: "best-member" }, h("div.in", {}, kepalaBagian("Best Member", "of the Community", "Member yang paling berkontribusi, beserta usaha yang sedang ia bangun."), wadah));
 }
 function bagianEvent() {
   const el = h("section.bagian", { id: "event", hidden: true });
@@ -96,10 +96,10 @@ function render(k) {
   const tautVideo = k.hero.video_url && video(k.hero.video_url);
   utama.replaceChildren(
     loncat(),
-    relPosisi([["visi", "Tentang BTI"], ["akun", "Kartu member"], ["modul", "Modul"], ["best-member", "Best Member"], ["manfaat", "Yang kamu dapat"], ["founder", "Founder"], ["tim", "Tim"], ["harga", "Daftar Premium"], ["faq", "FAQ"]], bersihkan),
+    relPosisi([["visi", "Tentang kami"], ["akun", "Kartu member"], ["modul", "Modul"], ["best-member", "Best Member"], ["manfaat", "Yang kamu dapat"], ["founder", "Founder"], ["tim", "Tim"], ["harga", "Daftar Premium"], ["faq", "FAQ"]], bersihkan),
     hero(k),
     h("div.pita-jalan", { "aria-hidden": "true" }, h("div", {}, [0, 1].map(() => h("span", {}, k.manfaat.map(m => h("i", {}, m.judul)))))),
-    kalimatBesar("Dari pemula jadi *paham*. Dari ide jadi *usaha*. BTI adalah *teman bertumbuh* kamu di dunia bisnis dan trading."),
+    kalimatBesar("Dari pemula jadi *paham*. Dari ide jadi *usaha*. Clyton Business Community adalah *teman bertumbuh* kamu di dunia bisnis dan trading."),
     tautVideo ? h("section.bagian", {}, h("div.in", { "data-muncul": true }, tautVideo)) : "",
     h("section.bagian", { id: "visi" }, h("div.in.visi", {},
       h("div", { "data-muncul": true }, h("h2", {}, k.visi.judul), h("div.tulisan.redup", {}, tulisan(k.visi.isi))),
@@ -109,7 +109,7 @@ function render(k) {
     bagianBest(),
     bagianEvent(),
     h("section.bagian", { id: "manfaat" }, h("div.in", {},
-      kepalaBagian("Yang kamu dapat", "di komunitas BTI"),
+      kepalaBagian("Yang kamu dapat", "di komunitas ini"),
       orbit(k.manfaat, bersihkan),
       h("ul.manfaat", {}, k.manfaat.map(m => h("li.sorot", { "data-muncul": true }, h("h3", {}, m.judul), h("p", {}, m.isi)))),
       h("div.wadah-koin", {}))),
@@ -119,12 +119,12 @@ function render(k) {
       h("div", { "data-muncul": true }, h("div.foto", {}, foto(f.foto_1, f.nama), foto(f.foto_2), foto(f.foto_3)), h("p.siapa", {}, h("b", {}, f.nama), f.jabatan),
         h("button.btn.garis.lebar", { type: "button", onclick: () => dialog(f.nama, null, tulisan(f.tentang)) }, "Baca profil & disclaimer")),
       h("div", { "data-muncul": true }, h("h2", {}, "Transparansi & ", h("span.terang", {}, "semangat komunitas")), h("div.tulisan.surat", {}, tulisan(f.surat))))),
-    h("section.bagian", { id: "tim" }, h("div.in", {}, kepalaBagian("Orang di balik", "BTI"),
+    h("section.bagian", { id: "tim" }, h("div.in", {}, kepalaBagian("Orang di balik", "Clyton Business Community"),
       h("ul.tim", {}, k.tim.map(t => h("li", { "data-muncul": true }, h("button", { type: "button", onclick: () => dialog(t.nama, h("div.orang", {}, foto(t.foto), h("div", {}, h("h2", {}, t.nama), h("p.redup", {}, t.peran))), tulisan(t.bio)) },
         foto(t.foto), h("span.teks", {}, h("h3", {}, t.nama), h("span", {}, t.peran), h("span.ringkas", {}, t.ringkas)))))))),
     h("section.bagian.cahaya", { id: "harga" }, h("div.in", {}, kepalaBagian("Mulai gratis,", "naik saat siap"),
       h("div.harga", {},
-        h("div.paket", { "data-muncul": true }, h("h3", {}, "FREE"), h("p.nominal", {}, "Rp 0"), h("ul.ceklis", {}, ["Akses server Discord BTI", "Semua pelajaran berlabel FREE", "Dashboard dan kartu identitas member"].map(x => h("li", {}, x))), h("a.btn.garis.lebar", { href: "masuk.html#daftar" }, "Sign up gratis")),
+        h("div.paket", { "data-muncul": true }, h("h3", {}, "FREE"), h("p.nominal", {}, "Rp 0"), h("ul.ceklis", {}, ["Akses server Discord komunitas", "Semua pelajaran berlabel FREE", "Dashboard dan kartu identitas member"].map(x => h("li", {}, x))), h("a.btn.garis.lebar", { href: "masuk.html#daftar" }, "Sign up gratis")),
         paketPremium(k.harga).map((p, i, semua) => h("div.paket.sorot" + (i === semua.length - 1 ? ".utama" : ""), { "data-muncul": true },
           h("div.nama-paket", {}, h("h3", {}, p.bulan === 1 ? "PREMIUM" : "PREMIUM 3 bulan"), p.hemat ? h("span.hemat", {}, "Hemat " + rupiah(p.hemat)) : null),
           h("div", {}, p.hemat ? h("s.coret", { "aria-label": "Harga normal " + rupiah(p.normal) }, rupiah(p.normal)) : null, h("p.nominal.terang", {}, rupiah(p.harga))), h("p.redup.masa", {}, "untuk " + p.bulan + " bulan"),

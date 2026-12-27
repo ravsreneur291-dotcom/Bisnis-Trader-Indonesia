@@ -49,7 +49,7 @@ button { cursor: pointer; }
 header { position: sticky; top: 0; z-index: 20; padding: 0 var(--tepi); background: rgb(6 7 8 / .82); backdrop-filter: blur(14px); border-bottom: 1px solid var(--garis); view-transition-name: kepala; }
 header .in { display: flex; align-items: center; gap: 28px; height: 70px; }
 .logo { display: flex; align-items: center; gap: 12px; margin-right: auto; text-decoration: none; font-size: 13px; line-height: 1.15; }
-.logo svg { width: 38px; flex: none; color: var(--perak); transition: transform .5s var(--gerak); }
+.logo svg { width: 48px; flex: none; color: var(--perak); transition: transform .5s var(--gerak); }
 .logo:hover svg { transform: translate(3px, -3px); }
 .logo b { display: block; font-size: 19px; font-stretch: 122%; }
 header nav { display: flex; gap: 26px; font-size: 15px; }
@@ -167,11 +167,13 @@ dialog h2 { font-size: 26px; padding-right: 50px; }
 /* HP kecil: tombol atas tetap satu baris */
 @media (max-width: 400px) {
   header .in { gap: 8px; }
-  .logo { gap: 8px; }
-  header .btn { padding-inline: 11px; font-size: 14px; }
+  .logo { gap: 7px; }
+  .logo svg { width: 36px; }
+  .logo b { font-size: 16px; }
+  header .btn { padding-inline: 9px; font-size: 13.5px; }
   .menu { margin-left: 0; margin-right: -11px; }
 }
-@media (max-width: 345px) { .logo b { display: none; } }
+@media (max-width: 365px) { .logo b { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
