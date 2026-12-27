@@ -116,6 +116,7 @@ function tabelMasa(d) {
   return tabel(["Member", "Berlaku sampai", "Sisa", ""], d.sort((a, b) => a.premium_sampai < b.premium_sampai ? -1 : 1).map(m => Object.assign([h("div", {}, h("b", {}, m.nama_discord || m.email), h("small", {}, m.no_whatsapp || m.email)), tanggal(m.premium_sampai), lencana(sisaHari(m) > 0 ? "menunggu" : "kedaluwarsa", teksSisa(m)),
     h("div.baris", {}, wa(m.no_whatsapp, pesanMasa(m), "Ingatkan"), tombol("Atur", () => aturMember(m)))], { kelas: warnaMasa(m) })), "Tidak ada premium yang segera habis.");
 }
+const rapiNama = t => (t || "").trim().toLowerCase().replace(/^@/, "").replace(/#\d{4}$/, "");
 const kunciNomor = t => /@/.test(t || "") ? "" : (t || "").replace(/\D/g, "").replace(/^(62|0)+/, "");
 async function semuaMember() {
   const [m, o] = await Promise.all([ambilSemua(() => db.from("data_member").select("*").order("bergabung_pada", { ascending: false }).order("id")), semuaOrder()]);
@@ -123,7 +124,7 @@ async function semuaMember() {
   return m.map(x => {
     const aktif = x.status === "premium" && (!x.premium_sampai || new Date(x.premium_sampai) > new Date()), nomor = kunciNomor(x.no_whatsapp);
     return { ...x, keadaan: x.peran === "admin" ? "admin" : aktif ? sisaHari(x) !== null && sisaHari(x) <= 7 ? "segera" : "premium" : tunggu.has(x.id) ? "menunggu" : x.status === "premium" ? "kedaluwarsa" : "free",
-      lama: aktif || x.peran === "admin" ? null : lama.find(l => (x.email && l.kontak.toLowerCase() === x.email.toLowerCase()) || (nomor && kunciNomor(l.kontak) === nomor)) };
+      lama: aktif || x.peran === "admin" ? null : lama.find(l => (x.email && l.kontak.toLowerCase() === x.email.toLowerCase()) || (nomor && kunciNomor(l.kontak) === nomor) || (x.nama_discord && rapiNama(l.nama_discord) === rapiNama(x.nama_discord))) };
   });
 }
 async function member() {
@@ -196,21 +197,22 @@ function tabelOrder(daftar, akun, saatKosong) {
     return [h("div", {}, h("b", {}, o.order_id), h("small", {}, tanggal(o.tanggal))),
       h("div", {}, m?.nama_discord || o.nama_discord || "-", h("small", {}, m?.email || o.kontak || "-"), h("small", {}, m ? "Member " + m.nomor_member : "Tidak terhubung ke akun")), h("div", {}, o.jenis === "free" ? "Free" : o.total_bayar === null ? "Belum diisi" : rupiah(o.total_bayar), o.kode_referral ? h("small", {}, "Kode " + o.kode_referral) : null), cap(o.status),
       h("div.baris", {}, o.status === "menunggu" ? [tombol("Verifikasi", () => verifikasi(o, m), "kecil"), tombol("Tolak", () => { yakin("Tolak order?", `${o.order_id} atas nama ${o.nama_discord || o.kontak}. Member bisa mengajukan lagi.`, "Tolak", async () => { await ambil(db.rpc("admin_proses_order", { p_order: o.order_id, p_status: "ditolak" })); toast("Order ditolak"); tampil(); }); }, "garis.kecil.bahaya")] : null,
-        o.jenis === "premium" ? tombol("Ubah", () => ubahOrder(o)) : null, wa(m?.no_whatsapp || o.kontak, m ? pesanOrder(o, m) : UNDANGAN, m ? "WhatsApp" : "Undang"))];
+        o.jenis === "premium" ? tombol("Ubah", () => ubahOrder(o)) : null, wa(m?.no_whatsapp || o.kontak, m ? pesanOrder(o, m) : undangan(o), m ? "WhatsApp" : "Undang"))];
   }), saatKosong);
 }
 const pesanOrder = (o, m) => `Halo ${o.nama_discord}, ini admin BTI. ` + (o.status === "lunas" ? `Pembayaran order ${o.order_id} sudah kami terima${m.premium_sampai ? ` dan premium kamu aktif sampai ${tanggal(m.premium_sampai)}` : ""}. Selamat belajar!` : o.status === "menunggu" ? `Order ${o.order_id} sebesar ${rupiah(o.total_bayar)} sudah masuk. Ini cara pembayarannya: ` : `Order ${o.order_id} belum bisa kami verifikasi. Boleh kirim bukti pembayarannya?`);
-const UNDANGAN = `Halo dari BTI! Sekarang modul belajar ada di website. Sign up di ${new URL("masuk.html#daftar", location.href).href} pakai nomor atau email yang sama ya.`;
+const undangan = o => `Halo dari BTI! Sekarang modul belajar ada di website. Sign up di ${new URL("masuk.html#daftar", location.href).href} ` + (o.status === "lunas" && o.nama_discord ? `pakai username Discord ${rapiNama(o.nama_discord)} dan email yang aktif. Kamu sudah pernah bayar, jadi PREMIUM-mu langsung aktif.` : "pakai username Discord kamu dan email yang aktif ya.");
 function ubahOrder(o) {
-  const t = h("input", { type: "number", min: 0, value: o.total_bayar ?? "" }), k = h("input", { maxlength: 40, value: o.kode_referral || "" }), c = h("textarea", { maxlength: 400, value: o.catatan });
-  dialog("Order " + o.order_id, [kolom("Total bayar (rupiah)", t), kolom("Kode referral", k), kolom("Catatan admin", c)], "Simpan", async () => {
-    await ambil(db.from("order_bti").update({ total_bayar: t.value === "" ? null : +t.value, kode_referral: k.value.trim().toUpperCase() || null, catatan: c.value.trim() }).eq("order_id", o.order_id));
+  const t = h("input", { type: "number", min: 0, value: o.total_bayar ?? "" }), k = h("input", { maxlength: 40, value: o.kode_referral || "" }), c = h("textarea", { maxlength: 400, value: o.catatan }), n = h("input", { maxlength: 60, autocapitalize: "none", spellcheck: "false", value: o.nama_discord });
+  dialog("Order " + o.order_id, [o.member_id ? null : kolom("Username Discord", n, "Harus sama persis dengan yang ia pakai waktu Sign up. Kalau order ini lunas dan namanya cocok, PREMIUM langsung aktif sendiri."), kolom("Total bayar (rupiah)", t), kolom("Kode referral", k), kolom("Catatan admin", c)], "Simpan", async () => {
+    const nama = o.member_id || n.value === o.nama_discord ? {} : { nama_discord: usernameDiscord(n.value) };
+    await ambil(db.from("order_bti").update({ ...nama, total_bayar: t.value === "" ? null : +t.value, kode_referral: k.value.trim().toUpperCase() || null, catatan: c.value.trim() }).eq("order_id", o.order_id));
     toast("Order tersimpan"); tampil();
   });
 }
 function verifikasi(o, m) {
   const s = h("input", { type: "date", required: true, min: tglInput(new Date()), value: sebulanLagi(m) });
-  dialog("Verifikasi pembayaran", [h("p", {}, `Pastikan ${o.total_bayar === null ? "pembayaran" : rupiah(o.total_bayar)} dari ${o.nama_discord || o.kontak} sudah masuk. ${o.member_id ? "Setelah ini akunnya menjadi PREMIUM dan semua pelajaran terbuka." : "Orang ini belum punya akun website. Setelah ia Sign up, hubungkan lewat tab Member."}`), o.member_id ? kolom("Berlaku sampai", s, m?.status === "premium" ? "Terisi 1 bulan, ditambah sisa masa aktifnya kalau masih ada." : "Terisi 1 bulan dari hari ini. Bisa diubah.") : null], "Sudah masuk, aktifkan", async () => {
+  dialog("Verifikasi pembayaran", [h("p", {}, `Pastikan ${o.total_bayar === null ? "pembayaran" : rupiah(o.total_bayar)} dari ${o.nama_discord || o.kontak} sudah masuk. ${o.member_id ? "Setelah ini akunnya menjadi PREMIUM dan semua pelajaran terbuka." : "Orang ini belum punya akun website. PREMIUM aktif sendiri setelah ia Sign up dengan username Discord yang sama."}`), o.member_id ? kolom("Berlaku sampai", s, m?.status === "premium" ? "Terisi 1 bulan, ditambah sisa masa aktifnya kalau masih ada." : "Terisi 1 bulan dari hari ini. Bisa diubah.") : null], "Sudah masuk, aktifkan", async () => {
     await ambil(db.rpc("admin_proses_order", { p_order: o.order_id, p_status: "lunas", p_sampai: o.member_id ? akhirHari(s.value) : null }));
     toast(o.member_id ? "PREMIUM aktif. Jangan lupa beri Role Member di Discord." : "Order ditandai lunas"); tampil();
   });
