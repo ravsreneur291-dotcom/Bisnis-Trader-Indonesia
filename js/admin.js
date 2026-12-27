@@ -118,12 +118,14 @@ function tabelMasa(d) {
 }
 const rapiNama = t => (t || "").trim().toLowerCase().replace(/^@/, "").replace(/#\d{4}$/, "");
 const kunciNomor = t => /@/.test(t || "") ? "" : (t || "").replace(/\D/g, "").replace(/^(62|0)+/, "");
+const ROLE = { aktif: "Role Discord aktif", proses: "Role Discord diproses", tidak_ditemukan: "Username tidak ada di Discord", keluar_server: "Tidak ada di server Discord", sudah_dipakai: "Discord dipakai akun lain" };
 async function semuaMember() {
-  const [m, o] = await Promise.all([ambilSemua(() => db.from("data_member").select("*").order("bergabung_pada", { ascending: false }).order("id")), semuaOrder()]);
+  const [m, o, r] = await Promise.all([ambilSemua(() => db.from("data_member").select("*").order("bergabung_pada", { ascending: false }).order("id")), semuaOrder(), db.from("data_discord").select("member_id,keadaan").limit(1000)]);
+  const role = new Map((r.data || []).map(x => [x.member_id, ROLE[x.keadaan]]));
   const lama = o.filter(x => !x.member_id && x.status === "lunas"), tunggu = new Set(o.filter(x => x.status === "menunggu").map(x => x.member_id));
   return m.map(x => {
     const aktif = x.status === "premium" && (!x.premium_sampai || new Date(x.premium_sampai) > new Date()), nomor = kunciNomor(x.no_whatsapp);
-    return { ...x, keadaan: x.peran === "admin" ? "admin" : aktif ? sisaHari(x) !== null && sisaHari(x) <= 7 ? "segera" : "premium" : tunggu.has(x.id) ? "menunggu" : x.status === "premium" ? "kedaluwarsa" : "free",
+    return { ...x, role: aktif && x.peran !== "admin" ? role.get(x.id) || ROLE.proses : null, keadaan: x.peran === "admin" ? "admin" : aktif ? sisaHari(x) !== null && sisaHari(x) <= 7 ? "segera" : "premium" : tunggu.has(x.id) ? "menunggu" : x.status === "premium" ? "kedaluwarsa" : "free",
       lama: aktif || x.peran === "admin" ? null : lama.find(l => (x.email && l.kontak.toLowerCase() === x.email.toLowerCase()) || (nomor && kunciNomor(l.kontak) === nomor) || (x.nama_discord && rapiNama(l.nama_discord) === rapiNama(x.nama_discord))) };
   });
 }
@@ -138,7 +140,7 @@ async function member() {
     const c = cocok();
     hasil.replaceChildren(tabel(["Member", "Kontak", "Status", "Belajar", ""], c.slice(0, batas).map(m => Object.assign([
       h("div.orang", {}, avatar(m.nama_discord, urlFoto(m.foto)), h("div", {}, h("b", {}, m.nama_discord || "(tanpa nama)"), h("small", {}, m.nomor_member + ", " + tanggal(m.bergabung_pada)), h("button.tautan.ganti-nama", { type: "button", "aria-label": "Ganti nama " + (m.nama_discord || m.email), onclick: () => gantiNama(m) }, "Ganti nama"))), h("div", {}, m.email, h("small", {}, m.no_whatsapp || "-")),
-      h("div", {}, cap(m.keadaan), m.status === "premium" && m.premium_sampai ? h("small", {}, `s.d. ${tanggal(m.premium_sampai)}, ${teksSisa(m).toLowerCase()}`) : null, m.lama ? h("small", {}, "Dulu sudah bayar") : null),
+      h("div", {}, cap(m.keadaan), m.status === "premium" && m.premium_sampai ? h("small", {}, `s.d. ${tanggal(m.premium_sampai)}, ${teksSisa(m).toLowerCase()}`) : null, m.role ? h("small", {}, m.role) : null, m.lama ? h("small", {}, "Dulu sudah bayar") : null),
       `${selesai.get(m.id) || 0} dari ${video.length}`,
       h("div.baris", {}, m.lama ? tombol("Hubungkan", () => hubungkan(m), "kecil") : null, warnaMasa(m) ? wa(m.no_whatsapp, pesanMasa(m), "Ingatkan") : null, tombol("Atur", () => aturMember(m)), m.peran === "admin" ? null : tombol("Hapus", () => hapusMember(m), "garis.kecil.bahaya"))], { kelas: warnaMasa(m) })), semua.length ? "Tidak ada yang cocok." : "Belum ada akun."),
       c.length > batas ? h("div.lagi", {}, h("button.btn.garis.kecil", { type: "button", onclick: () => { batas += 100; gambar(); } }, `Tampilkan lagi (${c.length - batas})`)) : "");
@@ -214,7 +216,7 @@ function verifikasi(o, m) {
   const s = h("input", { type: "date", required: true, min: tglInput(new Date()), value: sebulanLagi(m) });
   dialog("Verifikasi pembayaran", [h("p", {}, `Pastikan ${o.total_bayar === null ? "pembayaran" : rupiah(o.total_bayar)} dari ${o.nama_discord || o.kontak} sudah masuk. ${o.member_id ? "Setelah ini akunnya menjadi PREMIUM dan semua pelajaran terbuka." : "Orang ini belum punya akun website. PREMIUM aktif sendiri setelah ia Sign up dengan username Discord yang sama."}`), o.member_id ? kolom("Berlaku sampai", s, m?.status === "premium" ? "Terisi 1 bulan, ditambah sisa masa aktifnya kalau masih ada." : "Terisi 1 bulan dari hari ini. Bisa diubah.") : null], "Sudah masuk, aktifkan", async () => {
     await ambil(db.rpc("admin_proses_order", { p_order: o.order_id, p_status: "lunas", p_sampai: o.member_id ? akhirHari(s.value) : null }));
-    toast(o.member_id ? "PREMIUM aktif. Jangan lupa beri Role Member di Discord." : "Order ditandai lunas"); tampil();
+    toast(o.member_id ? "PREMIUM aktif. Role Member di Discord masuk otomatis." : "Order ditandai lunas"); tampil();
   });
 }
 async function pesanan() {

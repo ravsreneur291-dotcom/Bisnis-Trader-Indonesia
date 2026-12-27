@@ -43,7 +43,7 @@ const BANTUAN = [
   ["Modulnya terkunci", ["Kalau tertulis nama tahap, selesaikan dan luluskan quiz tahap itu dulu. Kalau tertulis PREMIUM, kamu perlu ", ["#premium", "daftar Premium"], "."]],
   ["Quiz belum bisa dibuka", ["Masih ada pelajaran yang belum ditandai selesai. Buka pelajarannya, lalu klik Selesai."]],
   ["Sudah bayar, tapi lampunya masih kuning", ["Admin memeriksa pembayaran satu per satu. Pastikan kamu sudah mengirim bukti bayar dan Order ID lewat WhatsApp."]],
-  ["PREMIUM sudah aktif, tapi role Discord belum ada", ["Role diberikan admin secara manual. Pastikan username Discord di profilmu benar, lalu kabari admin."]]
+  ["PREMIUM sudah aktif, tapi role Discord belum ada", ["Role Member masuk otomatis, paling lama sekitar 5 menit. Kalau belum, pastikan kamu sudah gabung server Discord BTI dan username Discord di profilmu benar. Masih belum juga? Kabari admin."]]
 ];
 const URUT = [...Object.keys(TOPIK), "bantuan"];
 const namaTopik = t => TOPIK[t]?.nama || "Ada kendala?";

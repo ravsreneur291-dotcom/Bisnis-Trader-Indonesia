@@ -4,20 +4,21 @@ import { $, h, MARK, LEVEL, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, to
 
 const utama = $("#utama");
 const isi = h("div.panel");
-let k, aku, order, modul, selesai, event, pengumuman, ubahKode = false;
+let k, aku, order, modul, selesai, event, pengumuman, discord, ubahKode = false;
 kepala("akun.html");
 const kontenSiap = new Promise(r => konten(x => { k = x; kaki(x); r(); }));
 
 async function muat(segar) {
   aku = await saya(segar);
   const kemarin = new Date(Date.now() - 2 * 36e5).toISOString();
-  const [o, m, p, e, u] = await Promise.all([
+  const [o, m, p, e, u, r] = await Promise.all([
     ambil(db.from("order_bti").select("*").eq("member_id", aku.id).order("tanggal", { ascending: false })),
     katalog(),
     ambilSemua(() => db.from("progres_belajar").select("video_id,selesai_pada").eq("member_id", aku.id).order("video_id")),
     ambil(db.from("data_event").select("*").gte("waktu_mulai", kemarin).order("waktu_mulai").limit(4)),
-    ambil(db.from("pengumuman").select("*").order("dibuat_pada", { ascending: false }).limit(4))]);
-  order = o; modul = m; event = e; pengumuman = u;
+    ambil(db.from("pengumuman").select("*").order("dibuat_pada", { ascending: false }).limit(4)),
+    db.from("data_discord").select("keadaan").eq("member_id", aku.id).maybeSingle()]);
+  order = o; modul = m; event = e; pengumuman = u; discord = r.data?.keadaan;
   selesai = new Map(p.map(x => [x.video_id, x.selesai_pada]));
 }
 
@@ -104,6 +105,7 @@ function dashboard() {
   return [h("div.judul-panel", {}, h("div", {}, h("h1", {}, "Halo, " + nama()), h("p.redup", {}, aku.premium ? "Belajar bertahap: selesaikan pelajaran, lulus quiz, lanjut tahap berikutnya." : "Kamu member FREE. Mulai dari Tahap 1, lalu lulus quiz untuk membuka tahap berikutnya.")), aku.admin ? h("a.btn.kecil", { href: "admin.html" }, "Buka halaman admin") : null),
     o ? h("a.catatan.berlampu", { href: "#membership" }, h("i", { "aria-hidden": "true" }), `Order ${o.order_id} menunggu verifikasi admin. Lihat detail`) : null,
     !o && bolehPerpanjang() ? h("a.catatan" + (aku.premium ? "" : ".merah"), { href: "#membership" }, aku.premium ? `Premium habis ${sisaHari(aku) <= 1 ? "dalam 24 jam" : sisaHari(aku) + " hari lagi"} (${tanggal(aku.premium_sampai)}). Perpanjang sekarang` : `Masa premium habis pada ${tanggal(aku.premium_sampai)}. Perpanjang sekarang`) : null,
+    aku.premium && !aku.admin && ["tidak_ditemukan", "keluar_server", "sudah_dipakai"].includes(discord) ? h("a.catatan", { href: discord === "keluar_server" ? "#membership" : "#profil" }, roleDiscord()) : null,
     h("div.identitas", {}, kartuMember(), h("section.kartu.ringkas", {}, cincin(persen), h("dl", {}, [["Pelajaran selesai", n, " / " + v.length], ["Menit belajar", menit, ""], ["Hari beruntun", beruntun(), ""], ["Profil lengkap", lengkap, "%"]].map(([t, a, s]) => h("div", {}, h("dt", {}, t), h("dd", {}, hitungNaik(h("span"), a), s)))))),
     lanjut ? h("a.lanjutkan.sorot", { href: `modul.html?m=${lanjut.modul_id}&p=${lanjut.id}` }, h("span.putar", { "aria-hidden": "true" }), h("div", {}, h("small", {}, n ? "Lanjutkan belajar" : "Mulai dari sini"), h("b", {}, lanjut.judul), h("span.redup", {}, `${lanjut.modul.judul}, ${namaLevel(lanjut.modul.level)}, Tahap ${lanjut.modul.tahap}`)), h("span.btn.kecil", {}, n ? "Lanjut" : "Mulai"))
       : v.length ? h("div.lanjutkan", {}, h("div", {}, h("b", {}, aku.premium ? "Semua materi sudah selesai. Keren!" : "Semua materi FREE sudah selesai. Keren!"), h("span.redup", {}, aku.premium ? "Materi baru akan muncul di sini." : "Buka premium untuk lanjut ke materi berikutnya.")), aku.premium ? null : h("a.btn.kecil", { href: "#membership" }, "Lihat premium")) : null,
@@ -123,10 +125,18 @@ function belajar() {
 /* ---------- Tab Membership ---------- */
 const pesanAdmin = o => `Halo Admin BTI, saya ${aku.nama_lengkap || aku.nama_discord || "member BTI"}. Saya mau ${aku.status === "premium" ? "memperpanjang" : "mengaktifkan"} akses premium 1 bulan.\n\nOrder ID: ${o.order_id}\nNo. member: ${aku.nomor_member}\nDiscord: ${aku.nama_discord || "-"}\nEmail: ${aku.email}\nNominal: ${rupiah(o.total_bayar)}${o.kode_referral ? `\nKode referral: ${o.kode_referral}` : ""}\n\nMohon info cara pembayarannya. Terima kasih.`;
 
+/* Role Member di Discord diberikan otomatis oleh Edge Function "discord" */
+const roleDiscord = () => ({
+  aktif: "Role Member di Discord sudah aktif.",
+  tidak_ditemukan: `Username Discord "${aku.nama_discord}" belum ditemukan di server BTI. Gabung ke servernya dulu, atau betulkan username di Profil. Role Member masuk sendiri setelah itu.`,
+  keluar_server: "Kamu sedang tidak ada di server Discord BTI. Gabung lagi, lalu role Member masuk sendiri dalam beberapa menit.",
+  sudah_dipakai: "Username Discord ini sudah dipakai akun website lain. Betulkan di Profil atau hubungi admin."
+})[discord] || "Role Member di Discord sedang diproses, biasanya kurang dari 5 menit.";
+
 function kotakPremium() {
   const o = menunggu(), d = k.kontak;
-  if (aku.premium && !bolehPerpanjang()) return h("section.kartu", { id: "premium" }, h("h2", {}, "Membership PREMIUM"), h("div.lampu.hijau", { role: "status" }, h("i", { "aria-hidden": "true" }), h("div", {}, h("b", {}, "Premium aktif"), h("span", {}, "Semua modul PREMIUM sudah terbuka."))), h("p.redup", {}, (aku.premium_sampai ? "Berlaku sampai " + tanggal(aku.premium_sampai) + ". " : "Berlaku tanpa batas waktu. ") + "Role Member di Discord diberikan admin. Belum muncul? Hubungi admin."),
-    h("div.baris", {}, h("a.btn", { href: "modul.html" }, "Mulai belajar"), h("a.btn.garis", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Buka Discord")));
+  if (aku.premium && !bolehPerpanjang()) return h("section.kartu", { id: "premium" }, h("h2", {}, "Membership PREMIUM"), h("div.lampu.hijau", { role: "status" }, h("i", { "aria-hidden": "true" }), h("div", {}, h("b", {}, "Premium aktif"), h("span", {}, "Semua modul PREMIUM sudah terbuka."))), h("p.redup", {}, (aku.premium_sampai ? "Berlaku sampai " + tanggal(aku.premium_sampai) + ". " : "Berlaku tanpa batas waktu. ") + (aku.admin ? "" : roleDiscord())),
+    h("div.baris", {}, h("a.btn", { href: "modul.html" }, "Mulai belajar"), ["tidak_ditemukan", "sudah_dipakai"].includes(discord) ? h("a.btn.garis", { href: "#profil" }, "Betulkan username") : null, h("a.btn.garis", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Buka Discord")));
   if (o && !ubahKode) {
     const pesan = pesanAdmin(o);
     return h("section.kartu", { id: "premium" }, h("h2", {}, "Selesaikan lewat admin"),
