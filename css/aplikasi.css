@@ -521,3 +521,13 @@ dialog .seret { padding: 20px 14px; }
   .layar .baris > .btn:not(.kecil) { flex: 1 1 auto; }
 }
 @media (max-width: 600px) { .baris-soal .tautan, .level-admin .judul-kartu .tautan { padding-block: 9px; } }
+
+/* Pilihan paket premium */
+.paket-paket { padding: 0; border: 0; gap: 10px; }
+.paket-paket legend { padding: 0; margin-bottom: 8px; }
+.paket-paket label { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0; padding: 14px 16px; border: 1px solid var(--garis); border-radius: 12px; cursor: pointer; }
+.paket-paket label:has(:checked) { border-color: rgb(255 255 255 / .6); background: rgb(255 255 255 / .06); }
+.paket-paket input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; flex: none; accent-color: #fff; }
+.paket-paket label > span { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.paket-paket .harga-paket { margin-left: auto; }
+.harga-paket b { font-size: 18px; }

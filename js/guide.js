@@ -1,6 +1,6 @@
 // Halaman Guide: cara pakai website, satu topik per layar supaya tidak pusing
 import { konten, saya } from "./db.js";
-import { $, h, rupiah, linkWa, salin, kepala, kaki } from "./ui.js";
+import { $, h, rupiah, linkWa, salin, kepala, kaki, paketPremium } from "./ui.js";
 
 const utama = $("#utama");
 const masuk = kepala("guide.html").catch(() => null);
@@ -23,7 +23,7 @@ const TOPIK = {
   premium: { nama: "Daftar Premium", ket: "Buka semua modul", judul: "Cara daftar PREMIUM", langkah: k => [
     ["Klik Dashboard", "Tombolnya ada di pojok kanan atas, di semua halaman. Belum ada tombolnya? Klik Log in dulu, atau buat akun.", "buka-dashboard"],
     ["Klik Membership", "Di laptop, menunya ada di sebelah kiri. Di HP, menunya ada di baris atas dan bisa digeser ke samping.", "buka-membership"],
-    ["Klik Ajukan premium", `Harganya ${rupiah(k.harga.dasar)} untuk 1 bulan. Punya kode referral? Isi dulu sebelum mengajukan.`, "premium-1"],
+    ["Klik Ajukan premium", `Pilih paketnya dulu: ${paketPremium(k.harga).map(p => rupiah(p.harga) + " untuk " + p.bulan + " bulan").join(", atau ")}. Punya kode referral? Isi sebelum mengajukan.`, "premium-1"],
     ["Chat admin dan bayar", "Klik WhatsApp admin. Pesannya sudah terisi, kamu tinggal kirim. Admin membalas dengan cara pembayarannya.", "premium-2"],
     ["Tunggu lampu kuning", "Kuning berarti admin sedang memeriksa pembayaranmu. Tidak perlu klik atau refresh apa pun.", "premium-3"],
     ["Lampu hijau, PREMIUM aktif", "Lampunya berubah hijau sendiri. Semua modul PREMIUM langsung terbuka.", "premium-4"]],

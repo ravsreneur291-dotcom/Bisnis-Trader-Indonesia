@@ -1,5 +1,5 @@
 import { db, ambil, konten, saya, katalog } from "./db.js";
-import { $, h, rupiah, amanUrl, tulisan, video, sampul, avatar, aksesModul, jam, munculkan, kepala, kaki, lencana, LEVEL, KET_LEVEL, JALUR, namaLevel, BAGIAN_BERANDA } from "./ui.js";
+import { $, h, rupiah, amanUrl, tulisan, video, sampul, avatar, aksesModul, jam, munculkan, kepala, kaki, lencana, LEVEL, KET_LEVEL, JALUR, namaLevel, BAGIAN_BERANDA, paketPremium } from "./ui.js";
 import { pasangGrafik, pasangKoin } from "./grafik.js";
 
 const utama = $("#utama");
@@ -38,7 +38,7 @@ function hero(k) {
     h("h1", {}, kata.flatMap(([t, terang], i) => [h(terang ? "span.kata.terang" : "span.kata", { style: `--i:${i}` }, t), " "])),
     h("p.antar", {}, k.hero.isi),
     h("div.baris.aksi", {}, h("a.btn", { href: "masuk.html#daftar" }, "Mulai di sini"), h("a.btn.garis.sudah-akun", { href: "masuk.html" }, "Sudah punya akun? Log in")),
-    h("ol.alur", { "aria-label": "Alur bergabung" }, [["Sign up gratis", "Isi username Discord dan email"], ["Pilih FREE atau PREMIUM", "PREMIUM " + rupiah(k.harga.dasar) + " untuk 1 bulan"], ["Mulai belajar", "Buka modul, lalu kerjakan quiz"]].map(([t, x]) => h("li", {}, h("b", {}, t), h("span", {}, x)))),
+    h("ol.alur", { "aria-label": "Alur bergabung" }, [["Sign up gratis", "Isi username Discord dan email"], ["Pilih FREE atau PREMIUM", "PREMIUM mulai " + rupiah(k.harga.dasar) + " per bulan"], ["Mulai belajar", "Buka modul, lalu kerjakan quiz"]].map(([t, x]) => h("li", {}, h("b", {}, t), h("span", {}, x)))),
     h("p.ke-guide", {}, "Masih bingung? ", h("a", { href: "guide.html" }, "Lihat cara pakainya, lengkap dengan gambar"))),
     h("small", {}, "Grafik ilustrasi, bukan data pasar"));
   if (k.tampilan.grafik === "tidak") el.lastChild.remove();
@@ -120,7 +120,11 @@ function render(k) {
     h("section.bagian.cahaya", { id: "harga" }, h("div.in", {}, kepalaBagian("Mulai gratis,", "naik saat siap"),
       h("div.harga", {},
         h("div.paket", { "data-muncul": true }, h("h3", {}, "FREE"), h("p.nominal", {}, "Rp 0"), h("ul.ceklis", {}, ["Akses server Discord BTI", "Semua pelajaran berlabel FREE", "Dashboard dan kartu identitas member"].map(x => h("li", {}, x))), h("a.btn.garis.lebar", { href: "masuk.html#daftar" }, "Sign up gratis")),
-        h("div.paket.utama.sorot", { "data-muncul": true }, h("h3", {}, "PREMIUM"), h("p.nominal.terang", {}, rupiah(k.harga.dasar)), h("p.redup.masa", {}, "untuk 1 bulan"), h("ul.ceklis", {}, ["Semua pelajaran Level 1 sampai Level 3", "Role Member di server Discord", "Pengumuman dan event khusus premium"].map(x => h("li", {}, x))), h("a.btn.lebar", { href: "akun.html#membership" }, "Upgrade ke PREMIUM"), h("p.petunjuk", {}, "Punya kode referral? Potongannya dihitung saat pengajuan."))))),
+        paketPremium(k.harga).map((p, i, semua) => h("div.paket.sorot" + (i === semua.length - 1 ? ".utama" : ""), { "data-muncul": true },
+          h("div.nama-paket", {}, h("h3", {}, p.bulan === 1 ? "PREMIUM" : "PREMIUM 3 bulan"), p.hemat ? h("span.hemat", {}, "Hemat " + rupiah(p.hemat)) : null),
+          h("div", {}, p.hemat ? h("s.coret", { "aria-label": "Harga normal " + rupiah(p.normal) }, rupiah(p.normal)) : null, h("p.nominal.terang", {}, rupiah(p.harga))), h("p.redup.masa", {}, "untuk " + p.bulan + " bulan"),
+          h("ul.ceklis", {}, ["Semua pelajaran Level 1 sampai Level 3", "Role Member di server Discord", "Pengumuman dan event khusus premium"].map(x => h("li", {}, x))),
+          h("a.btn.lebar" + (i === semua.length - 1 ? "" : ".garis"), { href: "akun.html?paket=" + p.bulan + "#membership" }, "Pilih " + p.bulan + " bulan"), h("p.petunjuk", {}, "Punya kode referral? Potongannya dihitung saat pengajuan.")))))),
     h("section.bagian", { id: "faq" }, h("div.in.tanya", {}, kepalaBagian("Tanya", "jawab"),
       h("div", {}, k.faq.map(q => h("details", { name: "faq", "data-muncul": true }, h("summary", {}, q.tanya), h("p", {}, q.jawab)))))),
     h("section.bagian.ajakan", {}, h("div.in", { "data-muncul": true }, h("h2", {}, "Tumbuh sendirian itu lambat. ", h("span.terang", {}, "Bareng-bareng lebih jauh.")),

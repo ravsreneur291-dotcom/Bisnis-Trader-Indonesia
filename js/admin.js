@@ -17,8 +17,8 @@ const nomorWa = t => /^[+\d][\d\s-]{7,}$/.test(t || "") ? t : "";
 const wa = (no, pesan, teks) => nomorWa(no) ? h("a.btn.garis.kecil", { href: linkWa(no, pesan), target: "_blank", rel: "noopener noreferrer" }, teks || "WhatsApp") : null;
 const akhirHari = v => v ? new Date(v + "T23:59:59").toISOString() : null;
 const tglInput = t => t ? new Date(new Date(t) - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : "";
-/* Premium 1 bulan. Kalau masih aktif, ditambah dari sisa masanya. */
-const sebulanLagi = m => { const d = new Date(Math.max(Date.now(), m?.status === "premium" && m.premium_sampai ? new Date(m.premium_sampai) : 0)), tgl = d.getDate(); d.setMonth(d.getMonth() + 1); if (d.getDate() !== tgl) d.setDate(0); return tglInput(d); };
+/* Premium 1 bulan atau sesuai paket. Kalau masih aktif, ditambah dari sisa masanya. */
+const sebulanLagi = (m, n = 1) => { const d = new Date(Math.max(Date.now(), m?.status === "premium" && m.premium_sampai ? new Date(m.premium_sampai) : 0)), tgl = d.getDate(); d.setMonth(d.getMonth() + n); if (d.getDate() !== tgl) d.setDate(0); return tglInput(d); };
 const judul = (teks, ket, ...aksi) => h("div.judul-panel", {}, h("div", {}, h("h1", {}, teks), ket ? h("p.redup", {}, ket) : null), h("div.baris", {}, aksi));
 
 function tabel(kolom, baris, saatKosong) {
@@ -111,7 +111,7 @@ async function ringkasan() {
 const perluDiingatkan = m => m.peran !== "admin" && (m.keadaan === "segera" || (sisaHari(m) !== null && sisaHari(m) <= 0 && sisaHari(m) > -14));
 const teksSisa = m => { const s = sisaHari(m); return s === null ? null : s > 1 ? `${s} hari lagi` : s === 1 ? "Kurang dari 1 hari" : s > -1 ? "Habis hari ini" : `Lewat ${-s} hari`; };
 const warnaMasa = m => m.peran === "admin" ? "" : m.keadaan === "segera" ? "baris-kuning" : sisaHari(m) !== null && sisaHari(m) <= 0 ? "baris-merah" : "";
-const pesanMasa = m => `Halo ${m.nama_discord}, ini admin BTI. Masa premium kamu ${sisaHari(m) > 0 ? "akan habis" : "sudah habis"} pada ${tanggal(m.premium_sampai)}. Kalau mau lanjut 1 bulan lagi, buka ${new URL("akun.html#membership", location.href).href} lalu klik Ajukan premium. Terima kasih!`;
+const pesanMasa = m => `Halo ${m.nama_discord}, ini admin BTI. Masa premium kamu ${sisaHari(m) > 0 ? "akan habis" : "sudah habis"} pada ${tanggal(m.premium_sampai)}. Kalau mau lanjut, buka ${new URL("akun.html#membership", location.href).href} lalu klik Ajukan premium. Terima kasih!`;
 function tabelMasa(d) {
   return tabel(["Member", "Berlaku sampai", "Sisa", ""], d.sort((a, b) => a.premium_sampai < b.premium_sampai ? -1 : 1).map(m => Object.assign([h("div", {}, h("b", {}, m.nama_discord || m.email), h("small", {}, m.no_whatsapp || m.email)), tanggal(m.premium_sampai), lencana(sisaHari(m) > 0 ? "menunggu" : "kedaluwarsa", teksSisa(m)),
     h("div.baris", {}, wa(m.no_whatsapp, pesanMasa(m), "Ingatkan"), tombol("Atur", () => aturMember(m)))], { kelas: warnaMasa(m) })), "Tidak ada premium yang segera habis.");
@@ -197,7 +197,7 @@ function tabelOrder(daftar, akun, saatKosong) {
   return tabel(["Order", "Member", "Nominal", "Status", ""], daftar.map(o => {
     const m = akun.find(x => x.id === o.member_id);
     return [h("div", {}, h("b", {}, o.order_id), h("small", {}, tanggal(o.tanggal))),
-      h("div", {}, m?.nama_discord || o.nama_discord || "-", h("small", {}, m?.email || o.kontak || "-"), h("small", {}, m ? "Member " + m.nomor_member : "Tidak terhubung ke akun")), h("div", {}, o.jenis === "free" ? "Free" : o.total_bayar === null ? "Belum diisi" : rupiah(o.total_bayar), o.kode_referral ? h("small", {}, "Kode " + o.kode_referral) : null), cap(o.status),
+      h("div", {}, m?.nama_discord || o.nama_discord || "-", h("small", {}, m?.email || o.kontak || "-"), h("small", {}, m ? "Member " + m.nomor_member : "Tidak terhubung ke akun")), h("div", {}, o.jenis === "free" ? "Free" : o.total_bayar === null ? "Belum diisi" : rupiah(o.total_bayar), o.jenis === "premium" && o.member_id ? h("small", {}, `Paket ${o.bulan || 1} bulan`) : null, o.kode_referral ? h("small", {}, "Kode " + o.kode_referral) : null), cap(o.status),
       h("div.baris", {}, o.status === "menunggu" ? [tombol("Verifikasi", () => verifikasi(o, m), "kecil"), tombol("Tolak", () => { yakin("Tolak order?", `${o.order_id} atas nama ${o.nama_discord || o.kontak}. Member bisa mengajukan lagi.`, "Tolak", async () => { await ambil(db.rpc("admin_proses_order", { p_order: o.order_id, p_status: "ditolak" })); toast("Order ditolak"); tampil(); }); }, "garis.kecil.bahaya")] : null,
         o.jenis === "premium" ? tombol("Ubah", () => ubahOrder(o)) : null, wa(m?.no_whatsapp || o.kontak, m ? pesanOrder(o, m) : undangan(o), m ? "WhatsApp" : "Undang"))];
   }), saatKosong);
@@ -213,8 +213,8 @@ function ubahOrder(o) {
   });
 }
 function verifikasi(o, m) {
-  const s = h("input", { type: "date", required: true, min: tglInput(new Date()), value: sebulanLagi(m) });
-  dialog("Verifikasi pembayaran", [h("p", {}, `Pastikan ${o.total_bayar === null ? "pembayaran" : rupiah(o.total_bayar)} dari ${o.nama_discord || o.kontak} sudah masuk. ${o.member_id ? "Setelah ini akunnya menjadi PREMIUM dan semua pelajaran terbuka." : "Orang ini belum punya akun website. PREMIUM aktif sendiri setelah ia Sign up dengan username Discord yang sama."}`), o.member_id ? kolom("Berlaku sampai", s, m?.status === "premium" ? "Terisi 1 bulan, ditambah sisa masa aktifnya kalau masih ada." : "Terisi 1 bulan dari hari ini. Bisa diubah.") : null], "Sudah masuk, aktifkan", async () => {
+  const s = h("input", { type: "date", required: true, min: tglInput(new Date()), value: sebulanLagi(m, o.bulan) });
+  dialog("Verifikasi pembayaran", [h("p", {}, `Pastikan ${o.total_bayar === null ? "pembayaran" : rupiah(o.total_bayar)} dari ${o.nama_discord || o.kontak} sudah masuk. ${o.member_id ? "Setelah ini akunnya menjadi PREMIUM dan semua pelajaran terbuka." : "Orang ini belum punya akun website. PREMIUM aktif sendiri setelah ia Sign up dengan username Discord yang sama."}`), o.member_id ? kolom("Berlaku sampai", s, m?.status === "premium" ? `Terisi ${o.bulan || 1} bulan sesuai paketnya, ditambah sisa masa aktifnya kalau masih ada.` : `Terisi ${o.bulan || 1} bulan sesuai paketnya, dari hari ini. Bisa diubah.`) : null], "Sudah masuk, aktifkan", async () => {
     await ambil(db.rpc("admin_proses_order", { p_order: o.order_id, p_status: "lunas", p_sampai: o.member_id ? akhirHari(s.value) : null }));
     toast(o.member_id ? "PREMIUM aktif. Role Member di Discord masuk otomatis." : "Order ditandai lunas"); tampil();
   });
@@ -227,7 +227,7 @@ async function pesanan() {
   const gambar = () => { const c = cocok(); hasil.replaceChildren(tabelOrder(c.slice(0, batas), akun, "Belum ada order di sini."), c.length > batas ? h("div.lagi", {}, h("button.btn.garis.kecil", { type: "button", onclick: () => { batas += 100; gambar(); } }, `Tampilkan lagi (${c.length - batas})`)) : ""); };
   cari.oninput = () => { batas = 50; gambar(); };
   gambar();
-  const unduh = () => unduhCsv("order-bti", ["Order ID", "Tanggal", "Nama Discord", "Kontak", "Jenis", "Status", "Harga normal", "Diskon", "Total bayar", "Kode referral", "Catatan"], cocok().map(o => [o.order_id, tanggal(o.tanggal), o.nama_discord, o.kontak, o.jenis, STATUS[o.status], o.harga_normal, o.diskon, o.total_bayar, o.kode_referral, o.catatan]));
+  const unduh = () => unduhCsv("order-bti", ["Order ID", "Tanggal", "Nama Discord", "Kontak", "Jenis", "Paket (bulan)", "Status", "Harga normal", "Diskon", "Total bayar", "Kode referral", "Catatan"], cocok().map(o => [o.order_id, tanggal(o.tanggal), o.nama_discord, o.kontak, o.jenis, o.jenis === "premium" ? o.bulan || 1 : "", STATUS[o.status], o.harga_normal, o.diskon, o.total_bayar, o.kode_referral, o.catatan]));
   return [judul("Order BTI", "Semua order: pindahan Google Sheet dan order baru dari website. Verifikasi setelah uangnya benar-benar masuk.", tombol("Unduh CSV", unduh)), h("div.saring", {}, pil([["", "Semua " + semua.length], ...["menunggu", "lunas", "ditolak", "gratis"].map(s => [s, `${STATUS[s]} ${n(s)}`])], v => { status = v; batas = 50; gambar(); }), cari), hasil];
 }
 
@@ -543,7 +543,7 @@ const SKEMA = {
   founder: ["Founder", [["nama", "Nama"], ["jabatan", "Jabatan", "panjang"], ["surat", "Surat di halaman depan", "panjang"], ["tentang", "Profil & disclaimer lengkap", "panjang"], ["foto_1", "Foto utama", "gambar"], ["foto_2", "Foto kedua", "gambar"], ["foto_3", "Foto ketiga", "gambar"]]],
   tim: ["Tim", [["nama", "Nama"], ["peran", "Peran"], ["ringkas", "Ringkasan", "panjang"], ["bio", "Bio lengkap", "panjang"], ["foto", "Foto", "gambar"]], "anggota"],
   testimoni: ["Testimoni", [["nama", "Nama"], ["isi", "Testimoni", "panjang"], ["foto", "Tangkapan layar (opsional)", "gambar"]], "testimoni"],
-  harga: ["Harga", [["dasar", "Harga premium (rupiah)", "angka"]]],
+  harga: ["Harga", [["dasar", "Harga 1 bulan (rupiah)", "angka"], ["tiga_normal", "Harga coret paket 3 bulan (rupiah)", "angka"], ["tiga_bulan", "Harga jual paket 3 bulan (rupiah, isi 0 untuk menyembunyikan)", "angka"]]],
   faq: ["Tanya jawab", [["tanya", "Pertanyaan"], ["jawab", "Jawaban", "panjang"]], "pertanyaan"],
   kontak: ["Kontak", [["wa_1", "WhatsApp admin 1"], ["wa_2", "WhatsApp admin 2"], ["discord_admin", "Username Discord admin"], ["discord_undangan", "Tautan undangan Discord", "tautan"]]],
   kutipan: ["Kutipan kaki", [["isi", "Kutipan"]], "kutipan"]

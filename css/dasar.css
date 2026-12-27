@@ -214,3 +214,7 @@ dialog h2 { font-size: 26px; padding-right: 50px; }
 .cara-discord { font-size: 15px; }
 .cara-discord summary { cursor: pointer; font-weight: 640; text-decoration: underline; text-underline-offset: 4px; }
 .cara-discord ol { display: grid; gap: 6px; margin-top: 10px; padding-left: 1.4em; color: #c3c9ce; }
+
+/* Harga coret dan label hemat */
+.coret { color: var(--redup); text-decoration-thickness: 2px; }
+.hemat { padding: 4px 11px; border-radius: 99px; background: rgb(233 196 106 / .16); color: #f3dba0; font-size: 14px; font-weight: 640; white-space: nowrap; }

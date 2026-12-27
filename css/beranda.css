@@ -138,7 +138,7 @@
 dialog > h2 { margin-bottom: 20px; }
 
 /* Harga */
-.harga { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; max-width: 880px; margin-inline: auto; align-items: center; }
+.harga { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 22px; max-width: 1160px; margin-inline: auto; align-items: center; }
 .paket { display: grid; gap: 20px; padding: clamp(24px, 3vw, 38px); border: 1px solid var(--garis); border-radius: 20px; background: rgb(15 17 19 / .8); }
 .paket.utama { padding-block: clamp(32px, 4vw, 52px); border-color: rgb(255 255 255 / .42); background: linear-gradient(160deg, #23282c, #0f1113 60%); box-shadow: 0 0 90px rgb(190 204 216 / .13); }
 .nominal { font-size: clamp(38px, 4.4vw, 54px); line-height: 1; font-weight: 720; font-stretch: 116%; letter-spacing: -.03em; }
@@ -181,6 +181,8 @@ details p { padding-bottom: 22px; max-width: 42em; color: var(--redup); }
   .tim .ringkas { display: none !important; }
 }
 .paket .masa { margin-top: -12px; }
+.nama-paket { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+.paket .coret { display: block; margin-bottom: 8px; font-size: 20px; }
 
 /* Alur bergabung di bagian paling atas */
 .alur { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 760px; margin-top: 34px; list-style: none; counter-reset: a; animation: naik .8s .74s var(--gerak) both; }
@@ -203,3 +205,10 @@ details p { padding-bottom: 22px; max-width: 42em; color: var(--redup); }
 @media (min-width: 961px) { html:has(.loncat) { scroll-padding-top: 118px; } }
 @media (max-width: 960px) { .loncat { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ke-guide { animation: none; } }
+
+/* Tiga kartu harga: tinggi sama, tombol sejajar di bawah */
+.harga { align-items: stretch; }
+.paket { grid-template-rows: auto auto; align-content: start; padding: clamp(24px, 2.4vw, 34px); }
+.paket.utama { padding-block: clamp(24px, 2.4vw, 34px); }
+.paket .nominal { font-size: clamp(34px, 3.2vw, 44px); white-space: nowrap; }
+@media (min-width: 961px) { .paket { display: flex; flex-direction: column; } .paket .ceklis { flex: 1; align-content: start; } }

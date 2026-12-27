@@ -319,3 +319,6 @@ export async function wajibMasuk(wadah) {
   return null;
 }
 export const keluar = async () => { await db.auth.signOut(); location.href = "index.html"; };
+
+/* Paket premium dari Isi website > Harga. Paket 3 bulan hilang kalau harganya kosong atau 0 */
+export const paketPremium = x => [{ bulan: 1, harga: x.dasar, hemat: 0 }, x.tiga_bulan ? { bulan: 3, harga: x.tiga_bulan, normal: x.tiga_normal, hemat: Math.max(0, (x.tiga_normal || 0) - x.tiga_bulan) } : null].filter(Boolean);

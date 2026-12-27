@@ -1,6 +1,6 @@
 // Dashboard member: kartu identitas, progres belajar, membership, daftar member, dan profil
 import { db, ambil, ambilSemua, saya, konten, katalog, penghalang } from "./db.js";
-import { $, h, MARK, LEVEL, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, salin, lencana, lencanaAkses, kartuModul, avatar, urlFoto, kecilkan, hitungNaik, sisaHari, munculkan, tulisan, transisi, kepala, kaki, wajibMasuk, keluar, usernameDiscord, caraDiscord } from "./ui.js";
+import { $, h, MARK, LEVEL, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, salin, lencana, lencanaAkses, kartuModul, avatar, urlFoto, kecilkan, hitungNaik, sisaHari, munculkan, tulisan, transisi, kepala, kaki, wajibMasuk, keluar, usernameDiscord, caraDiscord, paketPremium } from "./ui.js";
 
 const utama = $("#utama");
 const isi = h("div.panel");
@@ -123,7 +123,7 @@ function belajar() {
 }
 
 /* ---------- Tab Membership ---------- */
-const pesanAdmin = o => `Halo Admin BTI, saya ${aku.nama_lengkap || aku.nama_discord || "member BTI"}. Saya mau ${aku.status === "premium" ? "memperpanjang" : "mengaktifkan"} akses premium 1 bulan.\n\nOrder ID: ${o.order_id}\nNo. member: ${aku.nomor_member}\nDiscord: ${aku.nama_discord || "-"}\nEmail: ${aku.email}\nNominal: ${rupiah(o.total_bayar)}${o.kode_referral ? `\nKode referral: ${o.kode_referral}` : ""}\n\nMohon info cara pembayarannya. Terima kasih.`;
+const pesanAdmin = o => `Halo Admin BTI, saya ${aku.nama_lengkap || aku.nama_discord || "member BTI"}. Saya mau ${aku.status === "premium" ? "memperpanjang" : "mengaktifkan"} akses premium ${o.bulan || 1} bulan.\n\nOrder ID: ${o.order_id}\nNo. member: ${aku.nomor_member}\nDiscord: ${aku.nama_discord || "-"}\nEmail: ${aku.email}\nNominal: ${rupiah(o.total_bayar)}${o.kode_referral ? `\nKode referral: ${o.kode_referral}` : ""}\n\nMohon info cara pembayarannya. Terima kasih.`;
 
 /* Role Member di Discord diberikan otomatis oleh Edge Function "discord" */
 const roleDiscord = () => ({
@@ -143,20 +143,23 @@ function kotakPremium() {
       h("div.lampu", { role: "status" }, h("i", { "aria-hidden": "true" }), h("div", {}, h("b", {}, "Menunggu verifikasi admin"), h("span", {}, "Tidak perlu refresh. Warna kuning ini berubah hijau sendiri begitu admin memverifikasi."))),
       h("ol.langkah", {}, h("li.sudah", {}, "Order dibuat"), h("li.kini", {}, "Bayar lewat admin"), h("li", {}, "Premium aktif")),
       h("p.redup", {}, "Kirim pesan ini ke admin. Cara pembayaran diberikan langsung di chat, dan akses terbuka setelah admin memverifikasi."),
-      h("dl.rincian", {}, h("div", {}, h("dt", {}, "Order ID"), h("dd", {}, o.order_id)), o.diskon ? h("div", {}, h("dt", {}, "Potongan referral"), h("dd", {}, rupiah(o.diskon))) : null, h("div.total", {}, h("dt", {}, "Nominal untuk 1 bulan"), h("dd", {}, rupiah(o.total_bayar)))),
+      h("dl.rincian", {}, h("div", {}, h("dt", {}, "Order ID"), h("dd", {}, o.order_id)), o.diskon ? h("div", {}, h("dt", {}, "Potongan referral"), h("dd", {}, rupiah(o.diskon))) : null, h("div.total", {}, h("dt", {}, `Nominal untuk ${o.bulan || 1} bulan`), h("dd", {}, rupiah(o.total_bayar)))),
       h("div.pilihan", {}, [d.wa_1, d.wa_2].filter(Boolean).map((n, i) => h("a.btn" + (i ? ".garis" : ""), { href: linkWa(n, pesan), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp admin " + (i + 1))),
         h("button.btn.garis", { type: "button", onclick: () => salin(pesan) }, "Salin pesan untuk Discord")),
       h("p.petunjuk", {}, "Discord admin: ", h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, d.discord_admin)),
-      h("div.baris.ujung", {}, h("button.tautan", { type: "button", onclick: () => { ubahKode = true; tampil(); } }, "Ganti kode referral"), h("a", { href: "guide.html#premium" }, "Lihat cara daftar premium")));
+      h("div.baris.ujung", {}, h("button.tautan", { type: "button", onclick: () => { ubahKode = true; tampil(); } }, "Ganti paket atau kode referral"), h("a", { href: "guide.html#premium" }, "Lihat cara daftar premium")));
   }
   const kode = h("input", { id: "kode", maxlength: 40, autocomplete: "off", autocapitalize: "characters", value: o?.kode_referral || "" });
-  const total = h("dd", { "aria-live": "polite" }, rupiah(k.harga.dasar)), ket = h("p.petunjuk", { role: "status" }), salah = h("p.salah-teks", { role: "alert", hidden: true });
+  const paket = paketPremium(k.harga), mau = +(o?.bulan || new URLSearchParams(location.search).get("paket"));
+  let pilih = paket.find(p => p.bulan === mau) || paket[0];
+  const untuk = h("dt", {}, `Nominal untuk ${pilih.bulan} bulan`), total = h("dd", { "aria-live": "polite" }, rupiah(pilih.harga)), ket = h("p.petunjuk", { role: "status" }), salah = h("p.salah-teks", { role: "alert", hidden: true });
   let jamHitung, urut = 0;
   const hitung = async () => {
     const no = ++urut, isian = kode.value.trim();
-    if (!isian) { total.textContent = rupiah(k.harga.dasar); ket.textContent = ""; return; }
+    untuk.textContent = `Nominal untuk ${pilih.bulan} bulan`;
+    if (!isian) { total.textContent = rupiah(pilih.harga); ket.textContent = ""; return; }
     try {
-      const r = await ambil(db.rpc("cek_kode_referral", { p_kode: isian }));
+      const r = await ambil(db.rpc("cek_kode_referral", { p_kode: isian, p_bulan: pilih.bulan }));
       if (no !== urut) return;
       total.textContent = rupiah(r.total);
       ket.textContent = r.berlaku ? "Kode berlaku, potongan " + rupiah(r.harga - r.total) + "." : "Kode tidak ditemukan. Cek lagi atau kosongkan.";
@@ -164,13 +167,15 @@ function kotakPremium() {
   };
   kode.oninput = () => { clearTimeout(jamHitung); salah.hidden = true; jamHitung = setTimeout(hitung, 350); };
   if (kode.value) hitung();
+  const pilihan = h("fieldset.paket-paket", {}, h("legend", {}, "Pilih paket"), paket.map(p => h("label", {}, h("input", { type: "radio", name: "paket", value: p.bulan, checked: p === pilih, onchange: () => { pilih = p; hitung(); } }),
+    h("span", {}, h("b", {}, p.bulan + " bulan"), p.hemat ? h("span.hemat", {}, "Hemat " + rupiah(p.hemat)) : null), h("span.harga-paket", {}, p.hemat ? h("s.coret", { "aria-label": "Harga normal " + rupiah(p.normal) }, rupiah(p.normal)) : null, h("b", {}, rupiah(p.harga))))));
   const tombol = h("button.btn.lebar", { type: "submit" }, "Ajukan premium");
   return h("section.kartu", { id: "premium" }, h("h2", {}, aku.status === "premium" ? "Perpanjang premium" : "Upgrade ke PREMIUM"),
     order[0]?.status === "ditolak" ? h("p.salah-teks", {}, "Order " + order[0].order_id + " ditolak admin. Hubungi admin atau ajukan lagi.") : null,
     h("ul.ceklis", {}, ["Semua video dan modul Level 1 sampai Level 3", "Role Member di server Discord", "Pengumuman dan event khusus premium", "Kartu member versi perak"].map(x => h("li", {}, x))),
-    h("form", { onsubmit: e => { e.preventDefault(); clearTimeout(jamHitung); proses(tombol, "Membuat order...", async () => { await ambil(db.rpc("buat_order", { p_kode: kode.value.trim() || null })); ubahKode = false; await muat(); tampil(); $("#premium").scrollIntoView({ block: "center" }); }, salah); } },
-      h("div", {}, h("label", { for: "kode" }, "Kode referral (opsional)"), kode, ket),
-      h("dl.rincian", {}, h("div.total", {}, h("dt", {}, "Nominal untuk 1 bulan"), total)), salah, tombol, h("p.petunjuk", {}, "Baru pertama kali? ", h("a", { href: "guide.html#premium" }, "Lihat cara daftar premium, lengkap dengan gambar"))));
+    h("form", { onsubmit: e => { e.preventDefault(); clearTimeout(jamHitung); proses(tombol, "Membuat order...", async () => { await ambil(db.rpc("buat_order", { p_kode: kode.value.trim() || null, p_bulan: pilih.bulan })); ubahKode = false; await muat(); tampil(); $("#premium").scrollIntoView({ block: "center" }); }, salah); } },
+      paket.length > 1 ? pilihan : null, h("div", {}, h("label", { for: "kode" }, "Kode referral (opsional)"), kode, ket),
+      h("dl.rincian", {}, h("div.total", {}, untuk, total)), salah, tombol, h("p.petunjuk", {}, "Baru pertama kali? ", h("a", { href: "guide.html#premium" }, "Lihat cara daftar premium, lengkap dengan gambar"))));
 }
 const STATUS_ORDER = { menunggu: "Menunggu", lunas: "Lunas", ditolak: "Ditolak", gratis: "Free" };
 function membership() {

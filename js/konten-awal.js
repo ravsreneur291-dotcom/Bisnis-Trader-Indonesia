@@ -107,7 +107,9 @@ export const KONTEN_AWAL = {
     }
   ],
   "harga": {
-    "dasar": 25000
+    "dasar": 75000,
+    "tiga_normal": 225000,
+    "tiga_bulan": 200000
   },
   "testimoni": [],
   "faq": [
@@ -121,7 +123,7 @@ export const KONTEN_AWAL = {
     },
     {
       "tanya": "Berapa lama premium berlaku?",
-      "jawab": "1 bulan sejak admin memverifikasi pembayaranmu. Pengingat muncul di website 7 hari sebelum habis, dan sisa harimu tidak hangus kalau kamu memperpanjang lebih awal."
+      "jawab": "1 atau 3 bulan sejak admin memverifikasi pembayaranmu, sesuai paket yang kamu pilih. Pengingat muncul di website 7 hari sebelum habis, dan sisa harimu tidak hangus kalau kamu memperpanjang lebih awal."
     },
     {
       "tanya": "Saya sudah terdaftar lewat formulir lama, bagaimana?",
