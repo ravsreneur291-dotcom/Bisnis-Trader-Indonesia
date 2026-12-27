@@ -55,7 +55,7 @@ async function logIn(kontak, password) {
 let kontakKode = ""; // yang sedang dikirimi kode
 
 const TAMPILAN = {
-  masuk: () => tampil("Log in", "Lanjutkan belajarmu di Clyton Business Community.", formulir([
+  masuk: () => tampil("Log in", "Lanjutkan belajarmu di Clyton Business Network.", formulir([
     kolomKontak(), kolomPassword(),
     h("a.kanan-teks", { href: "#lupa" }, "Forgot password?")], "Log in", async d => {
     await logIn(d.kontak, d.password);

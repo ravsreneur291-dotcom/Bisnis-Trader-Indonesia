@@ -229,8 +229,8 @@ export function gambarLogo() {
 }
 export function logo() {
   const a = h("a.logo", { href: "index.html" });
-  a.setAttribute("aria-label", "Clyton Business Community");
-  a.innerHTML = gambarLogo() + "<span><b>Clyton</b><span>Business Community</span></span>";
+  a.setAttribute("aria-label", "Clyton Business Network");
+  a.innerHTML = gambarLogo() + "<span><b>Clyton</b><span>Business Network</span></span>";
   return a;
 }
 
@@ -316,7 +316,7 @@ export function kaki(k) {
       h("div", {}, h("h3", {}, "Hubungi admin"), h("ul", {}, wa, h("li", {}, h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, "Discord " + d.discord_admin)))),
       h("div", {}, h("h3", {}, "Jelajahi"), h("ul", {}, h("li", {}, h("a", { href: "modul.html" }, "Modul")), h("li", {}, h("a", { href: "guide.html" }, "Guide: cara pakai")), h("li", {}, h("a", { href: "index.html#best-member" }, "Best Member")), h("li", {}, h("a", { href: "index.html#founder" }, "Founder")), h("li", {}, h("a", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Server Discord"))))),
     h("p.risiko", {}, "Isi website dan modul bersifat edukasi, bukan nasihat keuangan. Trading berisiko dan hasil setiap orang berbeda."),
-    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " Clyton Business Community"), h("span", {}, "website by nael"))));
+    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " Clyton Business Network"), h("span", {}, "website by nael"))));
   $("footer")?.remove();
   document.body.append(el);
 }

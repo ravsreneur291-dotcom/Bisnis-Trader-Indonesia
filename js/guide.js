@@ -43,7 +43,7 @@ const BANTUAN = [
   ["Modulnya terkunci", ["Kalau tertulis nama tahap, selesaikan dan luluskan quiz tahap itu dulu. Kalau tertulis PREMIUM, kamu perlu ", ["#premium", "daftar Premium"], "."]],
   ["Quiz belum bisa dibuka", ["Masih ada pelajaran yang belum ditandai selesai. Buka pelajarannya, lalu klik Selesai."]],
   ["Sudah bayar, tapi lampunya masih kuning", ["Admin memeriksa pembayaran satu per satu. Pastikan kamu sudah mengirim bukti bayar dan Order ID lewat WhatsApp."]],
-  ["PREMIUM sudah aktif, tapi role Discord belum ada", ["Role Member masuk otomatis, paling lama sekitar 5 menit. Kalau belum, pastikan kamu sudah gabung server Discord Clyton Business Community dan username Discord di profilmu benar. Masih belum juga? Kabari admin."]]
+  ["PREMIUM sudah aktif, tapi role Discord belum ada", ["Role Member masuk otomatis, paling lama sekitar 5 menit. Kalau belum, pastikan kamu sudah gabung server Discord Clyton Business Network dan username Discord di profilmu benar. Masih belum juga? Kabari admin."]]
 ];
 const URUT = [...Object.keys(TOPIK), "bantuan"];
 const namaTopik = t => TOPIK[t]?.nama || "Ada kendala?";
@@ -69,7 +69,7 @@ function badanBantuan() {
   return [h("h2", { tabindex: "-1" }, "Ada kendala?"), h("p.redup", {}, "Klik yang paling mirip dengan masalahmu."),
     h("div.masalah", {}, BANTUAN.map(([t, j]) => h("details", { name: "bantuan" }, h("summary", {}, t), h("p", {}, j.map(x => Array.isArray(x) ? h("a", { href: x[0] }, x[1]) : x))))),
     h("section.kartu.tanya-admin", {}, h("h3", {}, "Masih bingung? Tanya admin"), h("p.redup", {}, "Kirim foto layarmu supaya lebih cepat dibantu."),
-      h("div.baris", {}, [d.wa_1, d.wa_2].filter(Boolean).map((n, i) => h("a.btn" + (i ? ".garis" : ""), { href: linkWa(n, "Halo Admin Clyton Business Community, saya butuh bantuan memakai website. Kendala saya: "), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp admin " + (i + 1))),
+      h("div.baris", {}, [d.wa_1, d.wa_2].filter(Boolean).map((n, i) => h("a.btn" + (i ? ".garis" : ""), { href: linkWa(n, "Halo Admin Clyton Business Network, saya butuh bantuan memakai website. Kendala saya: "), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp admin " + (i + 1))),
         h("button.btn.garis", { type: "button", onclick: () => salin(d.discord_admin) }, "Salin Discord admin")))];
 }
 
@@ -86,7 +86,7 @@ function tampil(fokus) {
 let pertama = true;
 konten(async k => {
   isiWeb = k; akun = await masuk;
-  if (pertama) utama.replaceChildren(h("div.in.halaman-guide", {}, h("div.pembuka", {}, h("h1", {}, "Cara pakai website Clyton Business Community"), h("p.redup", {}, "Pilih yang mau kamu lakukan, lalu ikuti gambarnya. Lingkaran kuning menunjukkan tempat yang perlu diklik.")), pilihan, badan));
+  if (pertama) utama.replaceChildren(h("div.in.halaman-guide", {}, h("div.pembuka", {}, h("h1", {}, "Cara pakai website Clyton Business Network"), h("p.redup", {}, "Pilih yang mau kamu lakukan, lalu ikuti gambarnya. Lingkaran kuning menunjukkan tempat yang perlu diklik.")), pilihan, badan));
   tampil(pertama && location.hash.length > 1); pertama = false;
   kaki(k);
 });

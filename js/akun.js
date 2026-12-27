@@ -50,7 +50,7 @@ function kartuMember() {
   const [jenis, teks] = statusku();
   const batas = aku.premium && aku.premium_sampai ? tanggal(aku.premium_sampai) : aku.premium ? "Selamanya" : "-";
   const data = (l, v) => h("div", {}, h("dt", {}, l), h("dd", {}, v || "-"));
-  const merek = () => { const m = h("span.merek"); m.innerHTML = gambarLogo(); m.append(h("span", {}, h("b", {}, "CLYTON"), "Business Community")); return m; };
+  const merek = () => { const m = h("span.merek"); m.innerHTML = gambarLogo(); m.append(h("span", {}, h("b", {}, "CLYTON"), "Business Network")); return m; };
   const air = h("span.air", { "aria-hidden": "true" }); air.innerHTML = gambarLogo();
   const chip = h("span.chip", { "aria-hidden": "true" });
   chip.innerHTML = '<svg viewBox="0 0 46 34"><rect x=".5" y=".5" width="45" height="33" rx="6"/><path d="M0 11h15v12H0M46 11H31v12h15M15 0v34M31 0v34"/></svg>';
@@ -123,13 +123,13 @@ function belajar() {
 }
 
 /* ---------- Tab Membership ---------- */
-const pesanAdmin = o => `Halo Admin Clyton Business Community, saya ${aku.nama_lengkap || aku.nama_discord || "member Clyton Business Community"}. Saya mau ${aku.status === "premium" ? "memperpanjang" : "mengaktifkan"} akses premium ${o.bulan || 1} bulan.\n\nOrder ID: ${o.order_id}\nNo. member: ${aku.nomor_member}\nDiscord: ${aku.nama_discord || "-"}\nEmail: ${aku.email}\nNominal: ${rupiah(o.total_bayar)}${o.kode_referral ? `\nKode referral: ${o.kode_referral}` : ""}\n\nMohon info cara pembayarannya. Terima kasih.`;
+const pesanAdmin = o => `Halo Admin Clyton Business Network, saya ${aku.nama_lengkap || aku.nama_discord || "member Clyton Business Network"}. Saya mau ${aku.status === "premium" ? "memperpanjang" : "mengaktifkan"} akses premium ${o.bulan || 1} bulan.\n\nOrder ID: ${o.order_id}\nNo. member: ${aku.nomor_member}\nDiscord: ${aku.nama_discord || "-"}\nEmail: ${aku.email}\nNominal: ${rupiah(o.total_bayar)}${o.kode_referral ? `\nKode referral: ${o.kode_referral}` : ""}\n\nMohon info cara pembayarannya. Terima kasih.`;
 
 /* Role Member di Discord diberikan otomatis oleh Edge Function "discord" */
 const roleDiscord = () => ({
   aktif: "Role Member di Discord sudah aktif.",
-  tidak_ditemukan: `Username Discord "${aku.nama_discord}" belum ditemukan di server Clyton Business Community. Gabung ke servernya dulu, atau betulkan username di Profil. Role Member masuk sendiri setelah itu.`,
-  keluar_server: "Kamu sedang tidak ada di server Discord Clyton Business Community. Gabung lagi, lalu role Member masuk sendiri dalam beberapa menit.",
+  tidak_ditemukan: `Username Discord "${aku.nama_discord}" belum ditemukan di server Clyton Business Network. Gabung ke servernya dulu, atau betulkan username di Profil. Role Member masuk sendiri setelah itu.`,
+  keluar_server: "Kamu sedang tidak ada di server Discord Clyton Business Network. Gabung lagi, lalu role Member masuk sendiri dalam beberapa menit.",
   sudah_dipakai: "Username Discord ini sudah dipakai akun website lain. Betulkan di Profil atau hubungi admin."
 })[discord] || "Role Member di Discord sedang diproses, biasanya kurang dari 5 menit.";
 
