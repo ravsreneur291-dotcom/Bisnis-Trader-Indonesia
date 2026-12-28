@@ -212,7 +212,7 @@ addEventListener("pointermove", e => {
   el.style.setProperty("--my", e.clientY - r.top + "px");
 }, { passive: true });
 
-/* Logo Clyton. Warnanya mengikuti warna teks; tiap gambar butuh id gradasi sendiri. */
+/* Logo CBN. Warnanya mengikuti warna teks; tiap gambar butuh id gradasi sendiri. */
 const GRADASI = [["a", "440 690 460 850", [0, .98, 1, .8]], ["b", "610 560 640 790", [0, .98, .45, .84, 1, .46]], ["c", "790 400 850 680", [0, 1, .45, .84, .75, .58, 1, .26]], ["d", "480 862 850 760", [0, .95, .45, .45, 1, .3]], ["e", "990 455 960 620", [0, .8, .5, .86, 1, 1]]];
 let nomorLogo = 0;
 export function gambarLogo() {
@@ -229,8 +229,8 @@ export function gambarLogo() {
 }
 export function logo() {
   const a = h("a.logo", { href: "index.html" });
-  a.setAttribute("aria-label", "Clyton Business Network");
-  a.innerHTML = gambarLogo() + "<span><b>Clyton</b><span>Business Network</span></span>";
+  a.setAttribute("aria-label", "CBN");
+  a.innerHTML = gambarLogo() + "<span><b>CBN</b><span>Bisnis &amp; Trading</span></span>";
   return a;
 }
 
@@ -316,7 +316,7 @@ export function kaki(k) {
       h("div", {}, h("h3", {}, "Hubungi admin"), h("ul", {}, wa, h("li", {}, h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, "Discord " + d.discord_admin)))),
       h("div", {}, h("h3", {}, "Jelajahi"), h("ul", {}, h("li", {}, h("a", { href: "modul.html" }, "Modul")), h("li", {}, h("a", { href: "guide.html" }, "Guide: cara pakai")), h("li", {}, h("a", { href: "index.html#best-member" }, "Best Member")), h("li", {}, h("a", { href: "index.html#founder" }, "Founder")), h("li", {}, h("a", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Server Discord"))))),
     h("p.risiko", {}, "Isi website dan modul bersifat edukasi, bukan nasihat keuangan. Trading berisiko dan hasil setiap orang berbeda."),
-    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " Clyton Business Network"), h("span", {}, "website by nael"))));
+    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " CBN"), h("span", {}, "website by nael"))));
   $("footer")?.remove();
   document.body.append(el);
 }

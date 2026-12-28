@@ -42,7 +42,7 @@ async function halamanKatalog() {
 async function ruang(id) {
   const [m, pelajaran, semua, tahap] = await Promise.all([ambil(db.from("data_modul").select("*").eq("id", id).maybeSingle()), ambil(db.rpc("lihat_daftar_video", { p_modul: id })), katalog(), ambil(db.rpc("lihat_tahap"))]);
   if (!m) return utama.replaceChildren(kosong("Modul tidak ditemukan", "Mungkin sudah dipindah atau belum tayang.", h("a.btn", { href: "modul.html" }, "Lihat semua modul")));
-  document.title = m.judul + " | Clyton Business Network";
+  document.title = m.judul + " | CBN";
   Object.assign(m, tahapnya(tahap.find(t => t.modul_id === m.id)), { video: pelajaran });
   const QUIZ = { id: "quiz", judul: "Quiz" }, halang = aku && penghalang(m, semua);
   const berhak = l => !!aku && (aku.premium || l.akses === "free"), boleh = l => !halang && berhak(l);

@@ -169,11 +169,11 @@ dialog h2 { font-size: 26px; padding-right: 50px; }
   header .in { gap: 8px; }
   .logo { gap: 7px; }
   .logo svg { width: 36px; }
-  .logo b { font-size: 16px; }
+  .logo b { font-size: 18px; }
   header .btn { padding-inline: 9px; font-size: 13.5px; }
   .menu { margin-left: 0; margin-right: -11px; }
 }
-@media (max-width: 365px) { .logo b { display: none; } }
+@media (max-width: 345px) { .logo b { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   *, ::before, ::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

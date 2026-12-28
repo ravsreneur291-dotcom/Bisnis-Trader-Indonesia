@@ -10,9 +10,9 @@ export const kalimatBesar = teks => h("section.kalimat-besar", {}, h("p.in", { "
 /* Kartu member melayang dan tiga fitur di bawahnya */
 export function bagianAkun() {
   const data = (a, b) => h("div", {}, h("dt", {}, a), h("dd", {}, b));
-  const kartu = h("div.pamer", {}, h("div.pamer-atas", {}, logo("pamer-logo"), h("span", {}, h("b", {}, "CLYTON"), "Business Network"), h("i", {}, "PREMIUM")),
+  const kartu = h("div.pamer", {}, h("div.pamer-atas", {}, logo("pamer-logo"), h("span", {}, h("b", {}, "CBN"), "Bisnis & Trading"), h("i", {}, "PREMIUM")),
     h("p", {}, "Nama kamu"), h("dl", {}, data("No. member", "KBTI-0000"), data("Rank", "Rookie"), data("Bergabung", "Hari ini")));
-  const panggung = h("div.panggung", { "aria-hidden": "true" }, h("div.raksasa", {}, "CLYTON"),
+  const panggung = h("div.panggung", { "aria-hidden": "true" }, h("div.raksasa", {}, "CBN"),
     h("div.apung.kiri", {}, h("span.cincin-kecil", {}, "1"), h("span", {}, h("b", {}, "Level 1 Rookie"), "Tahap 1 sedang dipelajari")),
     kartu, h("div.apung.kanan-apung", {}, h("span.centang-kecil", {}), h("span", {}, h("b", {}, "Quiz lulus"), "Tahap berikutnya terbuka")));
   if (!tenang) {
