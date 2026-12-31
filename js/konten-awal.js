@@ -107,10 +107,81 @@ export const KONTEN_AWAL = {
     }
   ],
   "harga": {
-    "dasar": 75000,
-    "tiga_normal": 225000,
-    "tiga_bulan": 200000
+    "paket": [
+      { "nama": "1 bulan", "bulan": 1, "harga": 75000, "normal": 0, "label": "", "tampil": "ya" },
+      { "nama": "3 bulan", "bulan": 3, "harga": 200000, "normal": 225000, "label": "Paling hemat", "tampil": "ya" }
+    ]
   },
+  "isi_paket": {
+    "free": "Akses server Discord komunitas\nSemua pelajaran dan e-book berlabel FREE\nDashboard dan kartu member",
+    "premium": "Semua modul di semua level\nSemua e-book di setiap lapak\nMinta sesi One on one\nDiskusi premium hampir setiap malam\nHarga perpanjangan tidak ikut naik",
+    "catatan": "Harga pertamamu dikunci untuk semua perpanjangan, selama langgananmu tidak terputus lebih dari 7 hari."
+  },
+  "benefit": [
+    { "judul": "Konsultasi One on one", "isi": "Minta sesi berdua kapan saja kamu butuh teman berpikir. Waktunya disepakati bersama, dan yang dibahas adalah usahamu, bukan materi umum.", "gambar": "obrolan" },
+    { "judul": "Diskusi hampir setiap malam", "isi": "Setiap malam ada topik yang dibedah bareng member premium. Kamu juga bisa mengusulkan topik yang ingin dibawakan malam itu.", "gambar": "malam" },
+    { "judul": "Harga yang tidak ikut naik", "isi": "Nominal saat pertama kali kamu daftar adalah nominal yang sama setiap kali kamu memperpanjang. Harga baru hanya untuk member baru.", "gambar": "harga" },
+    { "judul": "Lapak per industri", "isi": "Bisnis, trading, akuntansi, IT, dan marketing punya lapaknya masing-masing, lengkap dengan ilmu yang bisa kamu pelajari di dalamnya.", "gambar": "lapak" },
+    { "judul": "Modul dan e-book siap pelajari", "isi": "Materi disusun bertahap dengan quiz di setiap tahap, ditambah rak e-book yang langsung terbuka di HP maupun laptop.", "gambar": "buku" },
+    { "judul": "Relasi yang sama-sama serius", "isi": "Orang yang ikut membayar biasanya orang yang mau jalan. Di sini kamu bertemu calon partner, pemasok, dan teman diskusi yang berkomitmen.", "gambar": "relasi" }
+  ],
+  "konsultasi": {
+    "judul": "Kami teman konsultasi,",
+    "judul_terang": "bukan mentor.",
+    "isi": "Sesi One on one adalah konsultasi bisnis. Kami membantu kamu melihat pilihan dengan lebih jernih, lalu kamu yang memutuskan.",
+    "kami": "Mendengarkan kondisi usahamu apa adanya\nMenunjukkan pilihan beserta risikonya\nBerbagi pengalaman yang pernah kami jalani\nMenghubungkan kamu dengan member yang relevan",
+    "kamu": "Semua keputusan dan tindakan\nWaktu dan kecepatan kamu melangkah\nBoleh setuju, boleh tidak, tanpa paksaan\nTidak ada tekanan untuk membeli apa pun"
+  },
+  "bandingan": [
+    { "hal": "Server Discord komunitas", "free": "ya", "premium": "ya" },
+    { "hal": "Modul dan quiz", "free": "Yang berlabel FREE", "premium": "Semua level" },
+    { "hal": "E-book", "free": "Yang berlabel FREE", "premium": "Semua judul" },
+    { "hal": "Konsultasi One on one", "free": "tidak", "premium": "Sesuai kesepakatan" },
+    { "hal": "Diskusi premium malam hari", "free": "tidak", "premium": "Hampir setiap malam" },
+    { "hal": "Usul topik diskusi", "free": "tidak", "premium": "ya" },
+    { "hal": "Harga perpanjangan", "free": "Gratis", "premium": "Tetap sama" },
+    { "hal": "Role Member di Discord", "free": "tidak", "premium": "ya" }
+  ],
+  "level": [
+    { "nama": "Rookie", "ket": "Fondasi. Mulai dari sini walau belum tahu apa-apa." },
+    { "nama": "Pro", "ket": "Strategi. Ubah dasar menjadi cara kerja yang rapi." },
+    { "nama": "Elite", "ket": "Sistem. Untuk yang sudah jalan dan ingin lebih terukur." }
+  ],
+  "alur": [
+    { "judul": "Sign up gratis", "isi": "Isi username Discord, email, dan nomor WhatsApp" },
+    { "judul": "Pilih FREE atau PREMIUM", "isi": "PREMIUM mulai {harga}" },
+    { "judul": "Mulai belajar", "isi": "Pilih lapak, buka modul, lalu kerjakan quiz" }
+  ],
+  "kalimat": { "isi": "Dari pemula jadi *paham*. Dari ide jadi *usaha*. CBN adalah *teman bertumbuh* kamu di dunia bisnis dan trading." },
+  "fitur": [
+    { "judul": "Naik tahap demi tahap", "isi": "Selesaikan pelajaran, lalu tahap berikutnya terbuka." },
+    { "judul": "Quiz di setiap tahap", "isi": "Jawab cepat, lihat skor, ulang sampai lulus." },
+    { "judul": "Progres yang kelihatan", "isi": "Pelajaran selesai, menit belajar, dan hari beruntun." }
+  ],
+  "teks": {
+    "misi": "Misi kami",
+    "akun_1": "Satu akun,", "akun_2": "satu kartu member", "akun_isi": "Begitu Sign up, kamu punya kartu member sendiri. Progres belajar dan quiz-mu tersimpan di akun yang sama.",
+    "lapak_1": "Pilih lapakmu,", "lapak_2": "pelajari ilmunya", "lapak_isi": "Setiap industri punya lapak sendiri. Klik salah satu untuk melihat ilmu yang bisa kamu pelajari di dalamnya.",
+    "modul_1": "Tiga level,", "modul_2": "naik saat siap", "modul_isi": "Mulai dari level pertama, lulus quiz, lalu lanjut. Setiap pelajaran berlabel FREE atau PREMIUM.",
+    "benefit_1": "Yang kamu dapat", "benefit_2": "sebagai member PREMIUM", "benefit_isi": "Bukan sekadar akses materi. Kamu dapat orang yang mau diajak berpikir bareng.",
+    "best_1": "Best Member", "best_2": "of the Community", "best_isi": "Member yang paling berkontribusi, beserta usaha yang sedang ia bangun.",
+    "event_1": "Event", "event_2": "terdekat",
+    "manfaat_1": "Yang kamu dapat", "manfaat_2": "di komunitas ini",
+    "testimoni_1": "Kata", "testimoni_2": "para member",
+    "founder_1": "Transparansi &", "founder_2": "semangat komunitas",
+    "tim_1": "Orang di balik", "tim_2": "CBN",
+    "harga_1": "Mulai gratis,", "harga_2": "naik saat siap", "harga_isi": "",
+    "faq_1": "Tanya", "faq_2": "jawab",
+    "penutup_1": "Tumbuh sendirian itu lambat.", "penutup_2": "Bareng-bareng lebih jauh.",
+    "tombol_daftar": "Mulai di sini", "tombol_discord": "Masuk server Discord"
+  },
+  "susunan": [
+    { "bagian": "kalimat", "tampil": "ya" }, { "bagian": "visi", "tampil": "ya" }, { "bagian": "akun", "tampil": "ya" }, { "bagian": "lapak", "tampil": "ya" }, { "bagian": "modul", "tampil": "ya" },
+    { "bagian": "benefit", "tampil": "ya" }, { "bagian": "harga", "tampil": "ya" }, { "bagian": "best-member", "tampil": "ya" }, { "bagian": "event", "tampil": "ya" }, { "bagian": "manfaat", "tampil": "ya" },
+    { "bagian": "testimoni", "tampil": "ya" }, { "bagian": "founder", "tampil": "ya" }, { "bagian": "tim", "tampil": "ya" }, { "bagian": "faq", "tampil": "ya" }, { "bagian": "penutup", "tampil": "ya" }
+  ],
+  "pita": { "tampil": "tidak", "isi": "", "tautan": "" },
+  "kaki": { "risiko": "Isi website dan modul bersifat edukasi, bukan nasihat keuangan. Trading berisiko dan hasil setiap orang berbeda.", "kredit": "website by nael" },
   "testimoni": [],
   "faq": [
     {
@@ -123,11 +194,23 @@ export const KONTEN_AWAL = {
     },
     {
       "tanya": "Berapa lama premium berlaku?",
-      "jawab": "1 atau 3 bulan sejak admin memverifikasi pembayaranmu, sesuai paket yang kamu pilih. Pengingat muncul di website 7 hari sebelum habis, dan sisa harimu tidak hangus kalau kamu memperpanjang lebih awal."
+      "jawab": "Sesuai paket yang kamu pilih, dihitung sejak admin memverifikasi pembayaranmu. Pengingat muncul di website 7 hari sebelum habis, dan sisa harimu tidak hangus kalau kamu memperpanjang lebih awal."
     },
     {
       "tanya": "Saya sudah terdaftar lewat formulir lama, bagaimana?",
       "jawab": "Sign up memakai email atau nomor WhatsApp yang sama seperti dulu. Admin bisa melihat kecocokannya. Kalau dulu sudah membayar, admin akan menghubungkan pembayaranmu ke akun baru."
+    },
+    {
+      "tanya": "Kalau harga premium naik, apakah biaya perpanjanganku ikut naik?",
+      "jawab": "Tidak. Harga saat kamu pertama kali membayar dikunci untuk semua perpanjanganmu, selama langgananmu tidak terputus lebih dari 7 hari."
+    },
+    {
+      "tanya": "Bagaimana cara meminta sesi One on one?",
+      "jawab": "Setelah PREMIUM aktif, buka Dashboard, pilih tab One on one, lalu tulis yang ingin kamu bahas dan waktu yang kamu mau. Admin mengabari jadwalnya di website dan WhatsApp. Sesi ini konsultasi bisnis, jadi semua keputusan tetap di tanganmu."
+    },
+    {
+      "tanya": "Kenapa nomor WhatsApp wajib diisi?",
+      "jawab": "Supaya admin bisa menghubungimu soal pembayaran, jadwal One on one, dan kendala akun. Nomormu hanya dilihat admin."
     },
     {
       "tanya": "Apakah CBN menjamin profit?",
@@ -135,7 +218,7 @@ export const KONTEN_AWAL = {
     },
     {
       "tanya": "Saya benar-benar pemula, apa bisa ikut?",
-      "jawab": "Bisa. Modul disusun per level. Mulai dari Level 1 Rookie, pilih jalur Bisnis atau Trading, dan bertanya di Discord kalau ada yang belum jelas."
+      "jawab": "Bisa. Modul disusun per level. Pilih lapak yang kamu minati, mulai dari Level 1, dan bertanya di Discord kalau ada yang belum jelas."
     }
   ],
   "kontak": {

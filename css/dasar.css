@@ -220,3 +220,20 @@ dialog h2 { font-size: 26px; padding-right: 50px; }
 /* Harga coret dan label hemat */
 .coret { color: var(--redup); text-decoration-thickness: 2px; }
 .hemat { padding: 4px 11px; border-radius: 99px; background: rgb(233 196 106 / .16); color: #f3dba0; font-size: 14px; font-weight: 640; white-space: nowrap; }
+
+/* Kepala halaman melayang */
+body > header { top: 0; padding: 12px var(--tepi) 0; background: none; backdrop-filter: none; border: 0; pointer-events: none; }
+body > header > .in { position: relative; height: 64px; padding: 0 10px 0 20px; max-width: 1220px; border: 1px solid rgb(255 255 255 / .16); border-radius: 20px; background: rgb(15 18 20 / .98); backdrop-filter: blur(18px); box-shadow: 0 14px 40px rgb(0 0 0 / .45); pointer-events: auto; }
+.panel-notif { top: 88px; }
+.pita-info { display: block; padding: 10px var(--tepi); background: var(--logam); color: #0b0d0e; font-weight: 640; font-size: 15px; line-height: 1.4; text-align: center; text-decoration: none; }
+a.pita-info:hover { text-decoration: underline; }
+@media (max-width: 960px) {
+  body > header { padding-inline: 12px; }
+  body > header nav { inset: calc(100% + 8px) 0 auto; padding: 8px 20px 20px; border: 1px solid rgb(255 255 255 / .16); border-radius: 20px; background: #0d1012; box-shadow: 0 30px 70px rgb(0 0 0 / .7); max-height: calc(100dvh - 100px); }
+}
+@media (max-width: 600px) { body > header > .in { height: 60px; padding: 0 6px 0 14px; } }
+.gerbang { max-width: 540px; margin: 0 auto; padding: clamp(40px, 9vh, 110px) 20px 110px; }
+.gerbang .formulir { display: grid; gap: 14px; }
+.gerbang h1 { font-size: 32px; }
+.ikon-besar { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: var(--logam); color: #0b0d0e; }
+.ikon-besar svg { width: 30px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

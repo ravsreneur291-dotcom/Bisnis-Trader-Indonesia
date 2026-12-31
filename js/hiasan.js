@@ -1,5 +1,5 @@
 // Hiasan Beranda: kartu melayang, orbit, dan penunjuk posisi
-import { $, h, gambarLogo } from "./ui.js";
+import { $, h, gambarLogo, LEVEL } from "./ui.js";
 
 const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const logo = kelas => { const el = h("span." + kelas, { "aria-hidden": "true" }); el.innerHTML = gambarLogo(); return el; };
@@ -8,12 +8,12 @@ const logo = kelas => { const el = h("span." + kelas, { "aria-hidden": "true" })
 export const kalimatBesar = teks => h("section.kalimat-besar", {}, h("p.in", { "data-muncul": true }, teks.split("*").map((t, i) => i % 2 ? h("mark", {}, t) : t)));
 
 /* Kartu member melayang dan tiga fitur di bawahnya */
-export function bagianAkun() {
+export function bagianAkun(k) {
   const data = (a, b) => h("div", {}, h("dt", {}, a), h("dd", {}, b));
   const kartu = h("div.pamer", {}, h("div.pamer-atas", {}, logo("pamer-logo"), h("span", {}, h("b", {}, "CBN"), "Bisnis & Trading"), h("i", {}, "PREMIUM")),
-    h("p", {}, "Nama kamu"), h("dl", {}, data("No. member", "KBTI-0000"), data("Rank", "Rookie"), data("Bergabung", "Hari ini")));
+    h("p", {}, "Nama kamu"), h("dl", {}, data("No. member", "KBTI-0000"), data("Rank", LEVEL[1]), data("Bergabung", "Hari ini")));
   const panggung = h("div.panggung", { "aria-hidden": "true" }, h("div.raksasa", {}, "CBN"),
-    h("div.apung.kiri", {}, h("span.cincin-kecil", {}, "1"), h("span", {}, h("b", {}, "Level 1 Rookie"), "Tahap 1 sedang dipelajari")),
+    h("div.apung.kiri", {}, h("span.cincin-kecil", {}, "1"), h("span", {}, h("b", {}, "Level 1 " + LEVEL[1]), "Tahap 1 sedang dipelajari")),
     kartu, h("div.apung.kanan-apung", {}, h("span.centang-kecil", {}), h("span", {}, h("b", {}, "Quiz lulus"), "Tahap berikutnya terbuka")));
   if (!tenang) {
     panggung.onpointermove = e => { if (e.pointerType !== "mouse") return; const r = panggung.getBoundingClientRect(); panggung.style.setProperty("--x", ((e.clientX - r.left) / r.width - .5).toFixed(3)); panggung.style.setProperty("--y", ((e.clientY - r.top) / r.height - .5).toFixed(3)); };
@@ -21,12 +21,12 @@ export function bagianAkun() {
   }
   const fitur = (judul, isi, gambar) => h("li.sorot", { "data-muncul": true }, h("h3", {}, judul), h("p.redup", {}, isi), h("div.ilustrasi", { "aria-hidden": "true" }, gambar));
   return h("section.bagian.satu-akun", { id: "akun" }, h("div.in", {},
-    h("div.judul", { "data-muncul": true }, h("h2", {}, "Satu akun,", " ", h("span.terang", {}, "satu kartu member")), h("p", {}, "Begitu Sign up, kamu punya kartu member sendiri. Progres belajar dan quiz-mu tersimpan di akun yang sama.")),
+    h("div.judul", { "data-muncul": true }, h("h2", {}, k.teks.akun_1, " ", h("span.terang", {}, k.teks.akun_2)), h("p", {}, k.teks.akun_isi)),
     panggung,
-    h("ul.fitur", {},
-      fitur("Naik tahap demi tahap", "Selesaikan pelajaran, lalu tahap berikutnya terbuka.", h("div.undak", {}, ["Rookie", "Pro", "Master"].map((t, i) => h("span", { style: "--t:" + i }, t)))),
-      fitur("Quiz di setiap tahap", "Jawab cepat, lihat skor, ulang sampai lulus.", h("div.kuis-mini", {}, ["A", "B", "C", "D"].map((t, i) => h("span", { style: "--t:" + i }, t)))),
-      fitur("Progres yang kelihatan", "Pelajaran selesai, menit belajar, dan hari beruntun.", h("div.progres-mini", {}, [["Bisnis", 82], ["Trading", 56]].map(([t, n]) => h("div", {}, h("span", {}, t), h("i", { style: `--n:${n}%` }))))))));
+    h("ul.fitur", {}, k.fitur.map((f, i) => fitur(f.judul, f.isi, [
+      () => h("div.undak", {}, [1, 2, 3].map((l, i) => h("span", { style: "--t:" + i }, LEVEL[l]))),
+      () => h("div.kuis-mini", {}, ["A", "B", "C", "D"].map((t, i) => h("span", { style: "--t:" + i }, t))),
+      () => h("div.progres-mini", {}, [["Bisnis", 82], ["Trading", 56]].map(([t, n]) => h("div", {}, h("span", {}, t), h("i", { style: `--n:${n}%` })))) ][i % 3]())))));
 }
 
 /* Manfaat mengorbit logo. Di HP tetap memakai daftar biasa. */

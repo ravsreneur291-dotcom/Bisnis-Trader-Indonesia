@@ -1,12 +1,27 @@
 // Komponen yang dipakai semua halaman
-import { db, siap, saya } from "./db.js";
+import { db, siap, saya, ambil, nomorBenar } from "./db.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const LEVEL = { 1: "Rookie", 2: "Pro", 3: "Elite" };
 export const KET_LEVEL = { 1: "Fondasi. Mulai dari sini walau belum tahu apa-apa.", 2: "Strategi. Ubah dasar menjadi cara kerja yang rapi.", 3: "Sistem. Untuk yang sudah jalan dan ingin lebih terukur." };
 export const namaLevel = n => "Level " + n + " " + LEVEL[n];
-export const JALUR = ["Bisnis", "Trading"];
+/* Teks beberapa baris dari admin menjadi daftar */
+export const perBaris = t => String(t || "").split("\n").map(x => x.trim()).filter(Boolean);
+
+/* Gambar garis kecil. Nama-nama ini yang bisa dipilih admin untuk lapak */
+const GARIS = {
+  bintang: "M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.1l-5.6 3.1 1.2-6.3L3 9.6l6.300-.8z", toko: "M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 20v-5h4v5", grafik: "M4 4v16h16M8 16v-4M12 16V8M16 16v-6M8 9V7M12 6V4M16 7V5",
+  buku: "M4 5h6a2 2 0 0 1 2 2v13a3 3 0 0 0-3-2H4zM20 5h-6a2 2 0 0 0-2 2v13a3 3 0 0 1 3-2h5z", kode: "M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16", pengeras: "M4 10v4h4l8 5V5l-8 5zM19 9v6M6 14v6h3v-5", obrolan: "M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5",
+  malam: "M20 14a8 8 0 1 1-9-11 7 7 0 0 0 9 11z", harga: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5zM12 14v3", relasi: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M16 11a3 3 0 1 0 0-6M2 20c0-4 2-6 6-6s6 2 6 6M17 14c3 0 5 2 5 6", lapak: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  uang: "M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M6 10v4M18 10v4", kamera: "M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6", hukum: "M12 4v16M7 20h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z", sehat: "M12 20s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z", gedung: "M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3", kunci: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z", perisai: "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"
+};
+export const PILIHAN_IKON = [["bintang", "Bintang"], ["toko", "Toko"], ["grafik", "Grafik"], ["buku", "Buku"], ["kode", "Kode komputer"], ["pengeras", "Pengeras suara"], ["uang", "Uang"], ["kamera", "Kamera"], ["hukum", "Timbangan hukum"], ["sehat", "Hati"], ["gedung", "Gedung"], ["relasi", "Orang"], ["obrolan", "Obrolan"]];
+export function ikon(nama, kelas = "ikon") {
+  const el = h("i." + kelas, { "aria-hidden": "true" });
+  el.innerHTML = `<svg viewBox="0 0 24 24"><path d="${GARIS[nama] || GARIS.bintang}"/></svg>`;
+  return el;
+}
 
 /* h("a.btn", {href:"#"}, "Teks"): teks selalu masuk sebagai teks, jadi aman dari kode titipan */
 export function h(tag, isi = {}, ...anak) {
@@ -131,11 +146,14 @@ export function sampul(m) {
 
 /* Muncul halus saat digulir, sekali saja */
 const pengamat = tenang ? null : new IntersectionObserver(l => {
-  l.filter(e => e.isIntersecting).forEach((e, i) => {
+  let i = 0; // yang sudah terlewati langsung tampil, jadi lompat lewat menu tidak menunggu antrean
+  l.filter(e => e.isIntersecting).forEach(e => {
     pengamat.unobserve(e.target);
-    e.target.style.transitionDelay = i * 70 + "ms";
+    if (e.boundingClientRect.bottom < 0) return e.target.classList.remove("muncul");
+    const jeda = Math.min(i++, 5) * 70;
+    e.target.style.transitionDelay = jeda + "ms";
     e.target.classList.add("tampil");
-    setTimeout(() => { e.target.classList.remove("muncul", "tampil"); e.target.style.transitionDelay = ""; }, 1100 + i * 70);
+    setTimeout(() => { e.target.classList.remove("muncul", "tampil"); e.target.style.transitionDelay = ""; }, 1100 + jeda);
   });
 }, { rootMargin: "99999px 0px -7% 0px" });
 export function munculkan(akar = document) {
@@ -271,13 +289,16 @@ function lonceng() {
 }
 
 /* Menu atas hanya berisi HALAMAN. Bagian yang tinggal digulir di Beranda dikelompokkan di sini. */
-export const BAGIAN_BERANDA = [["visi", "Tentang kami"], ["best-member", "Best Member"], ["tim", "Tim"], ["harga", "Daftar Premium"], ["faq", "FAQ"]];
+export const BAGIAN_BERANDA = [["visi", "Tentang kami"], ["lapak", "Lapak industri"], ["benefit", "Benefit premium"], ["harga", "Daftar Premium"], ["tim", "Tim"], ["faq", "FAQ"]];
 
 /* Kepala halaman menyesuaikan: pengunjung, member, atau admin */
 export async function kepala(aktif) {
-  const tautan = [["index.html", "Beranda"], ["modul.html", "Modul"], ["guide.html", "Guide"]];
+  const tautan = [["index.html", "Beranda"], ["modul.html", "Modul"], ["modul.html#ebook", "E-book"], ["guide.html", "Guide"]];
   const sub = h("div.sub-menu", {}, h("b", {}, "Isi halaman Beranda"), BAGIAN_BERANDA.map(([id, t]) => h("a", { href: "index.html#" + id }, t)));
   const nav = h("nav", { id: "menu", "aria-label": "Menu utama" }, tautan.map(([u, t]) => h("a", { href: u, "aria-current": u === aktif ? "page" : null }, t)), sub);
+  /* E-book berada di halaman Modul, jadi penandanya mengikuti alamat */
+  const tandai = () => { if (aktif === "modul.html") nav.querySelectorAll(":scope > a").forEach((a, i) => { if (i === 1 || i === 2) (location.hash === "#ebook" || /ebook=/.test(location.search)) === (i === 2) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }); };
+  tandai(); addEventListener("hashchange", tandai);
   const kanan = h("div.kanan");
   const tombol = h("button.menu", { type: "button", "aria-label": "Buka menu", "aria-expanded": "false", "aria-controls": "menu" }, h("i"), h("i"));
   const el = h("header", {}, h("div.in", {}, logo(), nav, kanan, tombol));
@@ -306,17 +327,27 @@ function pasangLatar(t) {
   b.style.setProperty("--gelap", Math.min(95, Math.max(30, Number(t.gelap) || 75)) / 100);
 }
 
+/* Nama level bisa diganti admin */
+function pasangLevel(d) { d.slice(0, 3).forEach((x, i) => { if (x.nama) LEVEL[i + 1] = x.nama; KET_LEVEL[i + 1] = x.ket; }); }
+/* Pita info di atas halaman, misalnya untuk promo atau perubahan jadwal */
+function pasangPita(p) {
+  $(".pita-info")?.remove();
+  if (p.tampil !== "ya" || !p.isi) return;
+  const url = amanUrl(p.tautan);
+  document.body.prepend(h(url ? "a.pita-info" : "p.pita-info", url ? { href: url } : {}, p.isi));
+}
+
 export function kaki(k) {
-  pasangLatar(k.tampilan);
+  pasangLatar(k.tampilan); pasangLevel(k.level); pasangPita(k.pita);
   const d = k.kontak, q = k.kutipan[Math.floor(Math.random() * k.kutipan.length)];
   const wa = [d.wa_1, d.wa_2].filter(Boolean).map((n, i) => h("li", {}, h("a", { href: linkWa(n), target: "_blank", rel: "noopener noreferrer" }, "WhatsApp admin " + (i + 1))));
   const el = h("footer", {}, h("div.in", {},
     h("div.kolom", {},
       h("div", {}, logo(), h("p.kutip", {}, q?.isi || "")),
       h("div", {}, h("h3", {}, "Hubungi admin"), h("ul", {}, wa, h("li", {}, h("button.tautan", { type: "button", onclick: () => salin(d.discord_admin) }, "Discord " + d.discord_admin)))),
-      h("div", {}, h("h3", {}, "Jelajahi"), h("ul", {}, h("li", {}, h("a", { href: "modul.html" }, "Modul")), h("li", {}, h("a", { href: "guide.html" }, "Guide: cara pakai")), h("li", {}, h("a", { href: "index.html#best-member" }, "Best Member")), h("li", {}, h("a", { href: "index.html#founder" }, "Founder")), h("li", {}, h("a", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Server Discord"))))),
-    h("p.risiko", {}, "Isi website dan modul bersifat edukasi, bukan nasihat keuangan. Trading berisiko dan hasil setiap orang berbeda."),
-    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " CBN"), h("span", {}, "website by nael"))));
+      h("div", {}, h("h3", {}, "Jelajahi"), h("ul", {}, h("li", {}, h("a", { href: "modul.html" }, "Modul")), h("li", {}, h("a", { href: "modul.html#ebook" }, "E-book")), h("li", {}, h("a", { href: "index.html#benefit" }, "Benefit premium")), h("li", {}, h("a", { href: "guide.html" }, "Guide: cara pakai")), h("li", {}, h("a", { href: "index.html#best-member" }, "Best Member")), h("li", {}, h("a", { href: "index.html#founder" }, "Founder")), h("li", {}, h("a", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Server Discord"))))),
+    h("p.risiko", {}, k.kaki.risiko),
+    h("div.akhir", {}, h("span", {}, "© " + new Date().getFullYear() + " CBN"), h("span", {}, k.kaki.kredit))));
   $("footer")?.remove();
   document.body.append(el);
 }
@@ -335,5 +366,24 @@ export async function wajibMasuk(wadah) {
 }
 export const keluar = async () => { await db.auth.signOut(); location.href = "index.html"; };
 
-/* Paket premium dari Isi website > Harga. Paket 3 bulan hilang kalau harganya kosong atau 0 */
-export const paketPremium = x => [{ bulan: 1, harga: x.dasar, hemat: 0 }, x.tiga_bulan ? { bulan: 3, harga: x.tiga_bulan, normal: x.tiga_normal, hemat: Math.max(0, (x.tiga_normal || 0) - x.tiga_bulan) } : null].filter(Boolean);
+/* Paket premium dari Isi website > Harga, berapa pun jumlahnya. milikku = harga tetap member, contoh {"1": 25000} */
+export function paketPremium(x, milikku) {
+  const d = Array.isArray(x.paket) ? x.paket : [{ bulan: 1, harga: x.dasar }, ...(x.tiga_bulan ? [{ bulan: 3, harga: x.tiga_bulan, normal: x.tiga_normal }] : [])];
+  return d.filter(p => p.tampil !== "tidak" && +p.bulan > 0).map(p => {
+    const bulan = +p.bulan, harga = Math.min(+p.harga, milikku?.[bulan] ?? Infinity), normal = +p.normal || 0;
+    return { nama: p.nama || bulan + " bulan", bulan, harga, normal, label: p.label || "", tetap: harga < +p.harga, hemat: Math.max(0, normal - harga), perBulan: Math.round(harga / bulan) };
+  }).sort((a, b) => a.bulan - b.bulan);
+}
+
+/* Nomor WhatsApp wajib. Yang belum mengisi diarahkan ke sini dulu sebelum lanjut belajar. */
+export function mintaNomor(wadah, aku, lanjut) {
+  const no = h("input", { id: "nomor-wajib", type: "tel", required: true, autocomplete: "tel", maxlength: 30, placeholder: "0812xxxxxxxx" }), salah = h("p.salah-teks", { role: "alert", hidden: true }), tombol = h("button.btn.lebar", { type: "submit" }, "Simpan dan lanjutkan");
+  wadah.replaceChildren(h("section.gerbang", {}, h("div.kartu.formulir", {}, ikon("obrolan", "ikon-besar"), h("h1", {}, "Satu langkah lagi"), h("p.redup", {}, `Halo ${aku.nama_discord || "member"}, akunmu belum punya nomor WhatsApp. Isi dulu supaya admin mudah menghubungimu, lalu semua materi terbuka lagi.`),
+    h("form", { onsubmit: e => { e.preventDefault(); proses(tombol, "Menyimpan...", async () => {
+      if (!nomorBenar(no.value)) throw new Error("Nomornya belum benar. Contoh: 081234567890");
+      await ambil(db.from("data_member").update({ no_whatsapp: no.value.trim() }).eq("id", aku.id));
+      await lanjut(); toast("Nomor tersimpan. Selamat belajar!");
+    }, salah); } }, h("div", {}, h("label", { for: "nomor-wajib" }, "Nomor WhatsApp"), no, h("p.petunjuk", {}, "Hanya dilihat admin. Kamu juga bisa Log in memakai nomor ini.")), salah, tombol),
+    h("p.pindah", {}, h("button.tautan", { type: "button", onclick: keluar }, "Log out")))));
+  no.focus();
+}

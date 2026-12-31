@@ -1,24 +1,26 @@
 // Dashboard member: kartu identitas, progres belajar, membership, daftar member, dan profil
-import { db, ambil, ambilSemua, saya, konten, katalog, penghalang } from "./db.js";
-import { $, h, gambarLogo, LEVEL, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, salin, lencana, lencanaAkses, kartuModul, avatar, urlFoto, kecilkan, hitungNaik, sisaHari, munculkan, tulisan, transisi, kepala, kaki, wajibMasuk, keluar, usernameDiscord, caraDiscord, paketPremium } from "./ui.js";
+import { db, ambil, ambilSemua, saya, konten, katalog, penghalang, nomorBenar, lapakSemua } from "./db.js";
+import { $, h, gambarLogo, LEVEL, namaLevel, rupiah, tanggal, jam, linkWa, amanUrl, toast, proses, salin, lencana, lencanaAkses, kartuModul, avatar, urlFoto, kecilkan, hitungNaik, sisaHari, munculkan, tulisan, transisi, kepala, kaki, wajibMasuk, keluar, usernameDiscord, caraDiscord, paketPremium, ikon, perBaris, mintaNomor } from "./ui.js";
 
 const utama = $("#utama");
 const isi = h("div.panel");
-let k, aku, order, modul, selesai, event, pengumuman, discord, ubahKode = false;
+let k, aku, order, modul, selesai, event, pengumuman, discord, hargaTetap, permintaan, lapak, ubahKode = false;
 kepala("akun.html");
 const kontenSiap = new Promise(r => konten(x => { k = x; kaki(x); r(); }));
 
 async function muat(segar) {
   aku = await saya(segar);
   const kemarin = new Date(Date.now() - 2 * 36e5).toISOString();
-  const [o, m, p, e, u, r] = await Promise.all([
+  const [o, m, p, e, u, r, t, q, l] = await Promise.all([
     ambil(db.from("order_bti").select("*").eq("member_id", aku.id).order("tanggal", { ascending: false })),
     katalog(),
     ambilSemua(() => db.from("progres_belajar").select("video_id,selesai_pada").eq("member_id", aku.id).order("video_id")),
     ambil(db.from("data_event").select("*").gte("waktu_mulai", kemarin).order("waktu_mulai").limit(4)),
     ambil(db.from("pengumuman").select("*").order("dibuat_pada", { ascending: false }).limit(4)),
-    db.from("data_discord").select("keadaan").eq("member_id", aku.id).maybeSingle()]);
-  order = o; modul = m; event = e; pengumuman = u; discord = r.data?.keadaan;
+    db.from("data_discord").select("keadaan").eq("member_id", aku.id).maybeSingle(),
+    db.rpc("harga_saya"),
+    ambil(db.from("permintaan_member").select("*").eq("member_id", aku.id).order("dibuat_pada", { ascending: false }).limit(30)), lapakSemua()]);
+  order = o; modul = m; event = e; pengumuman = u; discord = r.data?.keadaan; hargaTetap = t.data; permintaan = q; lapak = l;
   selesai = new Map(p.map(x => [x.video_id, x.selesai_pada]));
 }
 
@@ -112,6 +114,7 @@ function dashboard() {
     h("div.dua-kartu", {},
       h("section.kartu", {}, h("h2", {}, "Pengumuman"), pengumuman.length ? h("ul.kabar", {}, pengumuman.map(p => h("li", {}, h("b", {}, p.judul), h("small", {}, tanggal(p.dibuat_pada)), h("div.tulisan", {}, tulisan(p.isi))))) : h("p.redup", {}, "Belum ada pengumuman.")),
       h("section.kartu", {}, h("h2", {}, "Event terdekat"), event.length ? h("ul.acara", {}, event.map(barisEvent)) : h("p.redup", {}, "Belum ada jadwal. Info acara juga dibagikan di Discord."))),
+    aku.premium && !aku.admin ? h("a.lanjutkan.sorot", { href: "#bimbingan" }, ikon("obrolan", "ikon-besar"), h("div", {}, h("b", {}, "Butuh teman berpikir?"), h("span.redup", {}, "Minta sesi One on one kapan saja, atau usulkan topik untuk diskusi malam.")), h("span.btn.garis.kecil", {}, "Buka")) : null,
     pencapaian()];
 }
 
@@ -136,7 +139,7 @@ const roleDiscord = () => ({
 function kotakPremium() {
   const o = menunggu(), d = k.kontak;
   if (aku.premium && !bolehPerpanjang()) return h("section.kartu", { id: "premium" }, h("h2", {}, "Membership PREMIUM"), h("div.lampu.hijau", { role: "status" }, h("i", { "aria-hidden": "true" }), h("div", {}, h("b", {}, "Premium aktif"), h("span", {}, "Semua modul PREMIUM sudah terbuka."))), h("p.redup", {}, (aku.premium_sampai ? "Berlaku sampai " + tanggal(aku.premium_sampai) + ". " : "Berlaku tanpa batas waktu. ") + (aku.admin ? "" : roleDiscord())),
-    h("div.baris", {}, h("a.btn", { href: "modul.html" }, "Mulai belajar"), ["tidak_ditemukan", "sudah_dipakai"].includes(discord) ? h("a.btn.garis", { href: "#profil" }, "Betulkan username") : null, h("a.btn.garis", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Buka Discord")));
+    h("div.baris", {}, h("a.btn", { href: "modul.html" }, "Mulai belajar"), aku.admin ? null : h("a.btn.garis", { href: "#bimbingan" }, "Minta One on one"), ["tidak_ditemukan", "sudah_dipakai"].includes(discord) ? h("a.btn.garis", { href: "#profil" }, "Betulkan username") : null, h("a.btn.garis", { href: amanUrl(d.discord_undangan), target: "_blank", rel: "noopener noreferrer" }, "Buka Discord")));
   if (o && !ubahKode) {
     const pesan = pesanAdmin(o);
     return h("section.kartu", { id: "premium" }, h("h2", {}, "Selesaikan lewat admin"),
@@ -150,7 +153,7 @@ function kotakPremium() {
       h("div.baris.ujung", {}, h("button.tautan", { type: "button", onclick: () => { ubahKode = true; tampil(); } }, "Ganti paket atau kode referral"), h("a", { href: "guide.html#premium" }, "Lihat cara daftar premium")));
   }
   const kode = h("input", { id: "kode", maxlength: 40, autocomplete: "off", autocapitalize: "characters", value: o?.kode_referral || "" });
-  const paket = paketPremium(k.harga), mau = +(o?.bulan || new URLSearchParams(location.search).get("paket"));
+  const paket = paketPremium(k.harga, hargaTetap), mau = +(o?.bulan || new URLSearchParams(location.search).get("paket"));
   let pilih = paket.find(p => p.bulan === mau) || paket[0];
   const untuk = h("dt", {}, `Nominal untuk ${pilih.bulan} bulan`), total = h("dd", { "aria-live": "polite" }, rupiah(pilih.harga)), ket = h("p.petunjuk", { role: "status" }), salah = h("p.salah-teks", { role: "alert", hidden: true });
   let jamHitung, urut = 0;
@@ -161,19 +164,21 @@ function kotakPremium() {
     try {
       const r = await ambil(db.rpc("cek_kode_referral", { p_kode: isian, p_bulan: pilih.bulan }));
       if (no !== urut) return;
-      total.textContent = rupiah(r.total);
-      ket.textContent = r.berlaku ? "Kode berlaku, potongan " + rupiah(r.harga - r.total) + "." : "Kode tidak ditemukan. Cek lagi atau kosongkan.";
+      const tetap = pilih.tetap && r.berlaku && pilih.harga <= r.total;
+      total.textContent = rupiah(Math.min(r.total, pilih.harga));
+      ket.textContent = tetap ? "Harga lamamu sudah lebih murah, jadi kode ini tidak dipakai." : r.berlaku ? "Kode berlaku, potongan " + rupiah(r.harga - r.total) + "." : "Kode tidak ditemukan. Cek lagi atau kosongkan.";
     } catch (e) { if (no === urut) ket.textContent = e.message; }
   };
   kode.oninput = () => { clearTimeout(jamHitung); salah.hidden = true; jamHitung = setTimeout(hitung, 350); };
   if (kode.value) hitung();
   const pilihan = h("fieldset.paket-paket", {}, h("legend", {}, "Pilih paket"), paket.map(p => h("label", {}, h("input", { type: "radio", name: "paket", value: p.bulan, checked: p === pilih, onchange: () => { pilih = p; hitung(); } }),
-    h("span", {}, h("b", {}, p.bulan + " bulan"), p.hemat ? h("span.hemat", {}, "Hemat " + rupiah(p.hemat)) : null), h("span.harga-paket", {}, p.hemat ? h("s.coret", { "aria-label": "Harga normal " + rupiah(p.normal) }, rupiah(p.normal)) : null, h("b", {}, rupiah(p.harga))))));
+    h("span", {}, h("b", {}, p.nama), p.tetap ? h("span.hemat", {}, "Harga tetapmu") : p.hemat ? h("span.hemat", {}, "Hemat " + rupiah(p.hemat)) : p.label ? h("span.hemat", {}, p.label) : null), h("span.harga-paket", {}, p.hemat ? h("s.coret", { "aria-label": "Harga normal " + rupiah(p.normal) }, rupiah(p.normal)) : null, h("b", {}, rupiah(p.harga))))));
   const tombol = h("button.btn.lebar", { type: "submit" }, "Ajukan premium");
   return h("section.kartu", { id: "premium" }, h("h2", {}, aku.status === "premium" ? "Perpanjang premium" : "Upgrade ke PREMIUM"),
     order[0]?.status === "ditolak" ? h("p.salah-teks", {}, "Order " + order[0].order_id + " ditolak admin. Hubungi admin atau ajukan lagi.") : null,
-    h("ul.ceklis", {}, ["Semua video dan modul Level 1 sampai Level 3", "Role Member di server Discord", "Pengumuman dan event khusus premium", "Kartu member versi perak"].map(x => h("li", {}, x))),
+    h("ul.ceklis", {}, perBaris(k.isi_paket.premium).map(x => h("li", {}, x))),
     h("form", { onsubmit: e => { e.preventDefault(); clearTimeout(jamHitung); proses(tombol, "Membuat order...", async () => { await ambil(db.rpc("buat_order", { p_kode: kode.value.trim() || null, p_bulan: pilih.bulan })); ubahKode = false; await muat(); tampil(); $("#premium").scrollIntoView({ block: "center" }); }, salah); } },
+      hargaTetap ? h("p.petunjuk", {}, "Harga lamamu tetap berlaku selama langgananmu tidak terputus lebih dari 7 hari.") : h("p.petunjuk", {}, k.isi_paket.catatan),
       paket.length > 1 ? pilihan : null, h("div", {}, h("label", { for: "kode" }, "Kode referral (opsional)"), kode, ket),
       h("dl.rincian", {}, h("div.total", {}, untuk, total)), salah, tombol, h("p.petunjuk", {}, "Baru pertama kali? ", h("a", { href: "guide.html#premium" }, "Lihat cara daftar premium, lengkap dengan gambar"))));
 }
@@ -193,7 +198,7 @@ async function daftarMember() {
       h("div.baris", {}, m.status === "free" ? null : lencana(m.status, m.status.toUpperCase()), m.minat ? lencana("biasa", m.minat) : null, m.instagram ? h("a", { href: "https://instagram.com/" + encodeURIComponent(m.instagram), target: "_blank", rel: "noopener noreferrer" }, "@" + m.instagram) : null, h("button.tautan", { type: "button", onclick: () => salin(m.nama_discord) }, "Salin Discord")))));
     if (!c.length) hasil.replaceChildren(h("li.hampa.redup", {}, semua.length ? "Tidak ada yang cocok." : "Belum ada member yang tampil. Jadilah yang pertama lewat tab Profil."));
   };
-  const pil = h("div.pil", { role: "group", "aria-label": "Saring minat" }, [["", "Semua"], ["Bisnis", "Bisnis"], ["Trading", "Trading"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(v === minat), onclick: e => { minat = v; pil.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); gambar(); } }, t)));
+  const pil = h("div.pil", { role: "group", "aria-label": "Saring minat" }, [["", "Semua"], ...lapak.map(l => [l.nama, l.nama])].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(v === minat), onclick: e => { minat = v; pil.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); gambar(); } }, t)));
   cari.oninput = gambar; gambar();
   return [h("div.judul-panel", {}, h("div", {}, h("h1", {}, "Member"), h("p.redup", {}, "Cari teman diskusi atau partner usaha. Hanya member yang setuju tampil yang muncul di sini.")), aku.tampil_di_daftar ? null : h("a.btn.garis.kecil", { href: "#profil" }, "Tampilkan profilku")), h("div.saring", {}, pil, cari), hasil];
 }
@@ -202,7 +207,7 @@ async function daftarMember() {
 function profil() {
   const tombol = h("button.btn", { type: "submit" }, "Simpan profil"), salah = h("p.salah-teks", { role: "alert", hidden: true });
   const kolom = (id, label, el, petunjuk) => { el.id = el.name = id; if (el.tagName !== "SELECT") el.value = aku[id]; return h("div", {}, h("label", { for: id }, label), el, petunjuk ? h("p.petunjuk", {}, petunjuk) : null); };
-  const minat = h("select", {}, [["", "Pilih minat"], ["Bisnis"], ["Trading"], ["Bisnis & Trading"]].map(([v, t]) => h("option", { value: v }, t || v)));
+  const minat = h("select", {}, [["", "Pilih minat"], ...new Set([...lapak.map(l => l.nama), "Bisnis & Trading", aku.minat].filter(Boolean))].map(x => [x].flat()).map(([v, t]) => h("option", { value: v }, t || v)));
   minat.value = aku.minat;
   const setuju = h("input", { type: "checkbox", checked: aku.tampil_di_daftar });
   const file = h("input", { type: "file", accept: "image/*", id: "foto" }), lihat = h("div.foto-profil", {}, avatar(nama(), urlFoto(aku.foto))), status = h("p.petunjuk", { role: "status" }, "Dipotong persegi otomatis.");
@@ -228,12 +233,13 @@ function profil() {
     const d = Object.fromEntries([...new FormData(form)].map(([a, b]) => [a, b.trim()]));
     d.instagram = d.instagram.replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@/, "").replace(/[/?].*$/, "");
     if (d.nama_discord !== aku.nama_discord) d.nama_discord = usernameDiscord(d.nama_discord);
+    if (!aku.admin && !nomorBenar(d.no_whatsapp)) throw new Error("Nomor WhatsApp belum benar. Contoh: 081234567890");
     d.tampil_di_daftar = setuju.checked;
     await ambil(db.from("data_member").update(d).eq("id", aku.id));
     aku = await saya(true); tampil(); toast("Profil tersimpan");
   }, salah); } },
     h("div.dua", {}, h("div.kolom-discord", {}, kolom("nama_discord", "Username Discord", h("input", { maxlength: 60, required: true, autocapitalize: "none" }), "Salin persis dari Discord."), caraDiscord()), kolom("nama_lengkap", "Nama lengkap", h("input", { maxlength: 80, autocomplete: "name" }))),
-    h("div.dua", {}, kolom("no_whatsapp", "Nomor WhatsApp", h("input", { type: "tel", maxlength: 30, autocomplete: "tel" }), "Boleh dikosongkan. Hanya dilihat admin."), kolom("kota", "Kota", h("input", { maxlength: 60 }))),
+    h("div.dua", {}, kolom("no_whatsapp", "Nomor WhatsApp", h("input", { type: "tel", maxlength: 30, autocomplete: "tel", required: true }), "Wajib. Hanya dilihat admin."), kolom("kota", "Kota", h("input", { maxlength: 60 }))),
     h("div.dua", {}, kolom("minat", "Minat", minat), kolom("usaha", "Usaha atau kegiatan", h("input", { maxlength: 80, placeholder: "contoh: PT Software House" }))),
     kolom("instagram", "Instagram (opsional)", h("input", { maxlength: 80, placeholder: "username", autocapitalize: "none" })),
     kolom("bio", "Tentang kamu", h("textarea", { maxlength: 300, placeholder: "Sedang membangun apa? Mau belajar apa?" })),
@@ -242,11 +248,41 @@ function profil() {
     h("section.kartu.foto-baris", {}, lihat, h("div", {}, h("label", { for: "foto" }, "Foto profil"), file, h("div.baris", {}, status, buang))), form];
 }
 
+/* ---------- Tab One on one: minta sesi dan usulkan topik malam ---------- */
+const STATUS_MINTA = { menunggu: ["menunggu", "Menunggu jawaban"], dijadwalkan: ["hijau", "Dijadwalkan"], selesai: ["biasa", "Selesai"], ditolak: ["ditolak", "Belum bisa"] };
+function bimbingan() {
+  const kepalaTab = h("div.judul-panel", {}, h("div", {}, h("h1", {}, "One on one"), h("p.redup", {}, "Minta sesi berdua, atau usulkan topik untuk diskusi malam.")));
+  if (!aku.premium) return [kepalaTab, h("section.kartu.kunci-premium", {}, ikon("kunci", "ikon-besar"), h("h2", {}, "Khusus member PREMIUM"), h("p.redup", {}, k.konsultasi.isi), h("ul.ceklis", {}, k.benefit.map(b => h("li", {}, b.judul))), h("a.btn", { href: "#membership" }, "Lihat paket PREMIUM"))];
+  const formulir = (jenis, isian, setuju, teksTombol) => {
+    const salah = h("p.salah-teks", { role: "alert", hidden: true }), tombol = h("button.btn.lebar", { type: "submit" }, teksTombol);
+    return h("form", { onsubmit: e => { e.preventDefault(); const f = e.currentTarget, d = Object.fromEntries(new FormData(f)); proses(tombol, "Mengirim...", async () => {
+      await ambil(db.rpc("buat_permintaan", { p_jenis: jenis, p_topik: d.topik, p_keterangan: d.keterangan || "", p_waktu: d.waktu || "", p_setuju: !!d.setuju }));
+      await muat(); await tampil(); toast(jenis === "bimbingan" ? "Permintaan terkirim. Admin akan mengabari jadwalnya." : "Usulan topik terkirim"); $("#riwayat-minta")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, salah); } }, isian, setuju, salah, tombol);
+  };
+  const isian = (id, label, el, ket) => { el.id = id; return h("div", {}, h("label", { for: id }, label), el, ket ? h("p.petunjuk", {}, ket) : null); };
+  return [kepalaTab, h("div.dua-form", {},
+    h("section.kartu", {}, ikon("obrolan", "ikon-besar"), h("h2", {}, "Minta sesi One on one"), h("p.redup", {}, "Bisa diminta kapan saja. Waktunya disepakati bersama."), formulir("bimbingan", [
+      isian("bk-topik", "Apa yang ingin kamu bahas?", h("input", { name: "topik", required: true, minlength: 5, maxlength: 200, placeholder: "contoh: Harga jual kopi susu saya terlalu murah?" })),
+      isian("bk-ket", "Ceritakan kondisinya (opsional)", h("textarea", { name: "keterangan", maxlength: 1000, placeholder: "Usahanya apa, sudah jalan berapa lama, kendalanya di mana" })),
+      isian("bk-waktu", "Kapan kamu bisa?", h("input", { name: "waktu", required: true, maxlength: 160, placeholder: "contoh: Selasa atau Kamis, setelah jam 7 malam" })),
+      h("div.posisi", {}, h("b", {}, "Ini konsultasi, bukan mentoring"), h("span.redup", {}, "Kami membantu kamu melihat pilihan. Semua tindakan dan keputusan tetap di tanganmu, tanpa paksaan atau tekanan."))],
+      h("label.centang.setuju", {}, h("input", { type: "checkbox", name: "setuju", required: true }), h("span", {}, "Aku paham, keputusan akhir ada di tanganku.")), "Kirim permintaan")),
+    h("div.tumpuk", {}, h("section.kartu", {}, ikon("malam", "ikon-besar"), h("h2", {}, "Usul topik diskusi malam"), h("p.redup", {}, "Mau membahas apa malam ini atau besok?"), formulir("topik", [
+      isian("tp-topik", "Topiknya", h("input", { name: "topik", required: true, minlength: 5, maxlength: 200, placeholder: "contoh: Cara mencari supplier pertama" })),
+      isian("tp-ket", "Yang ingin kamu tahu (opsional)", h("textarea", { name: "keterangan", maxlength: 1000 }))], null, "Kirim usulan")),
+      h("section.kartu", {}, h("h2", {}, "Diskusi terdekat"), event.length ? h("ul.acara", {}, event.map(barisEvent)) : h("p.redup", {}, "Jadwal berikutnya diumumkan di sini dan di Discord.")))),
+    h("section.kartu", { id: "riwayat-minta" }, h("h2", {}, "Permintaanku"), permintaan.length ? h("ul.permintaan", {}, permintaan.map(p => {
+      const [j, t] = STATUS_MINTA[p.status], batal = p.status === "menunggu" ? h("button.tautan", { type: "button", onclick: () => proses(batal, "Membatalkan...", async () => { await ambil(db.from("permintaan_member").delete().eq("id", p.id)); await muat(); await tampil(); toast("Permintaan dibatalkan"); }) }, "Batalkan") : null;
+      return h("li", {}, h("div", {}, h("b", {}, p.topik), h("small.redup", {}, " " + (p.jenis === "bimbingan" ? "One on one" : "Topik malam") + ", " + tanggal(p.dibuat_pada))), lencana(j, t), p.jadwal && p.status === "dijadwalkan" ? h("p", {}, h("b", {}, jam(p.jadwal))) : null, p.balasan ? h("p.balasan", {}, "Admin: " + p.balasan) : null, batal);
+    })) : h("p.redup", {}, "Belum ada permintaan."))];
+}
+
 /* ---------- Kerangka ---------- */
-const TAB = { dashboard: ["Dashboard", dashboard], belajar: ["Modul saya", belajar], membership: ["Membership", membership], member: ["Member", daftarMember], profil: ["Profil", profil] };
+const TAB = { dashboard: ["Dashboard", dashboard], belajar: ["Modul saya", belajar], bimbingan: ["One on one", bimbingan], membership: ["Membership", membership], member: ["Member", daftarMember], profil: ["Profil", profil] };
 const samping = h("nav.samping", { "aria-label": "Menu dashboard" });
 let noTampil = 0;
-const tabKini = () => { const t = location.hash.slice(1); return t === "premium" ? "membership" : TAB[t] ? t : "dashboard"; };
+const tabKini = () => { const t = location.hash.slice(1); return t === "premium" ? "membership" : t === "premium-ku" ? "bimbingan" : TAB[t] ? t : "dashboard"; };
 async function tampil() {
   const no = ++noTampil, kini = tabKini();
   samping.replaceChildren(...Object.entries(TAB).map(([a, [t]]) => h("a", { href: "#" + a, "aria-current": a === kini ? "page" : null }, t)), h("button.keluar", { type: "button", onclick: keluar }, "Log out"));
@@ -261,6 +297,8 @@ async function tampil() {
 (async () => {
   if (!await wajibMasuk(utama)) return;
   try { await Promise.all([muat(), kontenSiap]); } catch (e) { utama.replaceChildren(h("div.in.halaman", {}, h("p.salah-teks", {}, e.message))); return; }
+  /* Akun lama yang belum punya nomor WhatsApp diarahkan mengisinya dulu */
+  if (aku.tanpaNomor) return mintaNomor(utama, aku, () => location.reload());
   utama.replaceChildren(h("div.in.ruang-admin", {}, samping, isi));
   tampil();
   addEventListener("hashchange", () => { ubahKode = false; transisi(tampil); scrollTo({ top: 0, behavior: "instant" }); });

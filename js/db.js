@@ -22,6 +22,9 @@ const TERJEMAH = [
   ["order_satu_menunggu", "Member ini masih punya order yang menunggu. Proses dulu order itu."],
   ["mime type", "Jenis file ini tidak didukung."],
   ["row-level security", "Akunmu tidak punya izin untuk tindakan ini."],
+  ["data_modul_lapak", "Lapak ini masih berisi modul. Pindahkan atau hapus modulnya dulu."],
+  ["data_lapak_pkey", "Nama lapak ini sudah ada."],
+  ["TOTP code", "Kodenya salah atau sudah berganti. Ketik kode terbaru dari aplikasi."],
   ["maximum allowed size", "Ukuran file terlalu besar (batas paket gratis Supabase 50 MB)."]
 ];
 export function pesanError(e) {
@@ -56,6 +59,9 @@ export async function ambilSemua(buatQuery) {
   }
 }
 
+/* 0812..., 62812..., +62 812-... Sama dengan aturan di database */
+export const nomorBenar = t => { const n = String(t || "").replace(/\D/g, "").replace(/^(62|0)+/, "").length; return n >= 9 && n <= 14; };
+
 /* Siapa yang sedang membuka web? null jika belum masuk.
    "premium" di sini hanya untuk tampilan, kunci sebenarnya ada di RLS. */
 let sayaCache;
@@ -67,7 +73,7 @@ export function saya(segar) {
     const p = await ambil(db.from("data_member").select("*").eq("id", session.user.id).maybeSingle());
     if (!p) { await db.auth.signOut({ scope: "local" }); return null; }
     const aktif = p.status === "premium" && (!p.premium_sampai || new Date(p.premium_sampai) > new Date());
-    return { ...p, admin: p.peran === "admin", premium: p.peran === "admin" || aktif };
+    return { ...p, admin: p.peran === "admin", premium: p.peran === "admin" || aktif, tanpaNomor: p.peran !== "admin" && !nomorBenar(p.no_whatsapp) };
   })();
   return sayaCache;
 }
@@ -77,6 +83,10 @@ export const tahapnya = t => ({ soal: t?.jumlah_soal || 0, terbuka: t?.terbuka ?
 /* Modul sebelumnya di jalur yang sama yang belum lulus. null = modul ini terbuka */
 export const penghalang = (m, daftar) => m.terbuka ? null : daftar.find(x => x.jalur === m.jalur && !x.lulus && (x.level - m.level || x.tahap - m.tahap) < 0) || null;
 
+/* Lapak industri yang tampil, sesuai urutan admin */
+let lapakCache;
+export const lapakSemua = () => lapakCache ||= ambil(db.from("data_lapak").select("*").eq("tampil", true).order("urutan").order("nama")).catch(() => ["Bisnis", "Trading"].map(nama => ({ nama, keterangan: "", dipelajari: "", cocok_untuk: "", hasil: "", ikon: "bintang" })));
+
 /* Modul yang tayang, lengkap dengan daftar judul videonya. Urut per level, jalur, lalu tahap */
 export async function katalog() {
   const [modul, video, tahap] = await Promise.all([
@@ -85,19 +95,22 @@ export async function katalog() {
   return modul.map(m => ({ ...m, ...tahapnya(tahap.find(t => t.modul_id === m.id)), video: video.filter(v => v.modul_id === m.id) })).filter(m => m.video.length);
 }
 
+/* Isi yang belum pernah disimpan admin memakai isi awal, sampai ke tiap kolomnya */
+const lengkapi = isi => Object.fromEntries(Object.entries(KONTEN_AWAL).map(([k, awal]) => { const x = isi[k]; return [k, x === undefined || x === null ? awal : Array.isArray(awal) || Array.isArray(x) ? x : { ...awal, ...x }]; }));
+
 /* Isi web: tampilkan salinan terakhir dulu, lalu perbarui dari database */
 export async function konten(pakai) {
   const KUNCI = "bti-isi-website";
   let lama = null;
   try { lama = localStorage.getItem(KUNCI); } catch {}
-  if (lama) pakai({ ...KONTEN_AWAL, ...JSON.parse(lama) });
+  if (lama) pakai(lengkapi(JSON.parse(lama)));
   try {
     if (!db) throw 0;
     const baris = await ambil(db.from("isi_website").select("bagian,isi").order("bagian"));
     const baru = JSON.stringify(Object.fromEntries(baris.map(b => [b.bagian, b.isi])));
     if (baru === lama) return;
     try { localStorage.setItem(KUNCI, baru); } catch {}
-    pakai({ ...KONTEN_AWAL, ...JSON.parse(baru) });
+    pakai(lengkapi(JSON.parse(baru)));
   } catch {
     if (!lama) pakai(KONTEN_AWAL);
   }
