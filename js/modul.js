@@ -1,5 +1,5 @@
 // Katalog modul (modul.html) dan ruang belajar (modul.html?m=...&p=...)
-import { db, siap, ambil, ambilSemua, saya, konten, katalog, tahapnya, penghalang, lapakSemua } from "./db.js";
+import { db, siap, ambil, ambilSemua, saya, konten, katalog, tahapnya, penghalang, lapakSemua, lapakBerisi } from "./db.js";
 import { mainQuiz, rayakan } from "./quiz.js";
 import { tampilFile, tutupPdf } from "./materi.js";
 import { $, h, ikon, perBaris, amanUrl, transisi, KET_LEVEL, namaLevel, toast, proses, tulisan, video, sampul, lencana, lencanaAkses, aksesModul, kepala, kaki, kosong, munculkan, mintaNomor } from "./ui.js";
@@ -29,10 +29,9 @@ function berikutnya(daftar, lapakKini) {
 
 /* ---------- Halaman Modul: pilih lapak, lalu ikuti tahapnya dari atas ke bawah ---------- */
 async function halamanKatalog() {
-  const [daftar, lapak] = await Promise.all([katalog(), lapakSemua()]);
+  const [daftar, semuaLapak] = await Promise.all([katalog(), lapakSemua()]), lapak = lapakBerisi(semuaLapak, daftar);
   const minta = new URLSearchParams(location.search).get("lapak"), ada = n => lapak.some(l => l.nama === n), jumlah = n => daftar.filter(m => m.jalur === n).length;
-  let lapakKini = [minta, ingat.baca("bti-lapak"), aku?.minat].find(ada) || lapak.find(l => jumlah(l.nama))?.nama || lapak[0]?.nama;
-  if (!minta && !jumlah(lapakKini)) lapakKini = lapak.find(l => jumlah(l.nama))?.nama || lapakKini;
+  let lapakKini = [minta, ingat.baca("bti-lapak"), aku?.minat].find(ada) || lapak[0]?.nama;
   let akses = "";
   const isi = h("div.isi-katalog", { "aria-live": "polite" }), cari = h("input", { type: "search", placeholder: "Cari modul atau pelajaran", "aria-label": "Cari" });
 
@@ -53,11 +52,10 @@ async function halamanKatalog() {
   }
   function gambarModul() {
     const l = lapak.find(x => x.nama === lapakKini), semua = daftar.filter(m => m.jalur === lapakKini), pakai = semua.filter(m => !akses || m.video.some(v => v.akses === akses)), v = semua.flatMap(m => m.video), n = v.filter(x => selesai.has(x.id)).length;
-    if (!l) return isi.replaceChildren(h("p.redup.hampa", {}, "Lapak pertama sedang disiapkan."));
+    if (!l) return isi.replaceChildren(h("p.redup.hampa", {}, "Modul pertama sedang disiapkan."));
     isi.replaceChildren(h("section.kepala-lapak", {}, ikon(l.ikon, "ikon-besar"), h("div", {}, h("h2", {}, "Lapak " + l.nama), h("p.redup", {}, l.keterangan)), aku && v.length ? h("div.capaian", {}, h("span", {}, h("b", {}, persen(n, v.length) + "%"), ` ${n} dari ${v.length} selesai`), h("div.lajur", {}, h("i", { style: `width:${persen(n, v.length)}%` }))) : ""),
-      ...(semua.length ? [1, 2, 3].map(lv => { const d = pakai.filter(m => m.level === lv); return d.length ? h("section.level", { id: "level-" + lv }, h("div.kepala-level", {}, h("span.angka-level", { "aria-hidden": "true" }, lv), h("div", {}, h("h3", {}, namaLevel(lv)), h("p.redup", {}, KET_LEVEL[lv]))), h("ol.jalan-tahap", {}, d.map(m => barisModul(m)))) : ""; })
-        : [h("section.kartu.segera", {}, h("h3", {}, "Modulnya sedang disiapkan"), h("p.redup", {}, "Ini ilmu yang akan ada di lapak " + l.nama + ":"), h("ul.ceklis", {}, perBaris(l.dipelajari).map(x => h("li", {}, x))), h("p.redup", {}, aku?.premium ? "Mau membahasnya lebih dulu?" : "Member PREMIUM sudah bisa membahas topik ini lewat diskusi malam dan One on one."), h("a.btn.garis.kecil", { href: aku?.premium ? "akun.html#bimbingan" : "index.html#benefit" }, aku?.premium ? "Minta sesi One on one" : "Lihat benefit premium"))]),
-      semua.length && !pakai.length ? h("p.redup.hampa", {}, "Tidak ada modul " + akses.toUpperCase() + " di lapak ini.") : ""
+      ...[1, 2, 3].map(lv => { const d = pakai.filter(m => m.level === lv); return d.length ? h("section.level", { id: "level-" + lv }, h("div.kepala-level", {}, h("span.angka-level", { "aria-hidden": "true" }, lv), h("div", {}, h("h3", {}, namaLevel(lv)), h("p.redup", {}, KET_LEVEL[lv]))), h("ol.jalan-tahap", {}, d.map(m => barisModul(m)))) : ""; }),
+      !pakai.length ? h("p.redup.hampa", {}, "Tidak ada modul " + akses.toUpperCase() + " di lapak ini.") : ""
     );
   }
   const gambar = () => { const q = cari.value.trim().toLowerCase(); chip.hidden = lanjutEl.hidden = !!q; q ? gambarHasil(q) : gambarModul(); munculkan(isi); };
@@ -66,7 +64,7 @@ async function halamanKatalog() {
     lapakKini = l.nama; ingat.tulis("bti-lapak", l.nama); history.replaceState(null, "", "modul.html?lapak=" + encodeURIComponent(l.nama));
     chip.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
     e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); transisi(gambar);
-  } }, ikon(l.ikon), h("span", {}, h("b", {}, l.nama), h("small", {}, jumlah(l.nama) ? jumlah(l.nama) + " modul" : "Segera"))) ));
+  } }, ikon(l.ikon), h("span", {}, h("b", {}, l.nama), h("small", {}, jumlah(l.nama) + " modul"))) ));
   const saring = h("div.pil", { role: "group", "aria-label": "Saring akses" }, [["", "Semua"], ["free", "FREE"], ["premium", "PREMIUM"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(!v), onclick: e => { akses = v; saring.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); transisi(gambar); } }, t)));
   const nx = aku && berikutnya(daftar, lapakKini), mulai = nx && !selesai.size;
   const lanjutEl = nx ? h("a.lanjutkan.sorot", { href: `modul.html?m=${nx.m.id}&p=${nx.id}` }, h("span.putar", { "aria-hidden": "true" }), h("div", {}, h("small", {}, mulai ? "Mulai dari sini" : "Lanjutkan belajar"), h("b", {}, nx.judul), h("span.redup", {}, `${nx.m.judul}, lapak ${nx.m.jalur}`)), h("span.btn.kecil", {}, mulai ? "Mulai" : "Lanjut"))

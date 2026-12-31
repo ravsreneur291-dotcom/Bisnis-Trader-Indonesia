@@ -1,4 +1,4 @@
-import { db, ambil, konten, saya, katalog, lapakSemua } from "./db.js";
+import { db, ambil, konten, saya, katalog, lapakSemua, lapakBerisi } from "./db.js";
 import { $, h, rupiah, amanUrl, tulisan, video, sampul, avatar, aksesModul, jam, munculkan, ikon, kepala, kaki, lencana, LEVEL, KET_LEVEL, namaLevel, BAGIAN_BERANDA, paketPremium } from "./ui.js";
 import { pasangGrafik, pasangKoin } from "./grafik.js";
 import { kalimatBesar, bagianAkun, orbit, relPosisi, sinar } from "./hiasan.js";
@@ -108,7 +108,7 @@ function render(k) {
     akun: () => bagianAkun(k),
     lapak: () => {
       const wadah = h("div.wadah-lapak");
-      Promise.all([lapakSiap, modulSiap]).then(([l, m]) => { if (l.length) wadah.replaceChildren(pilihLapak(l, m)); else wadah.closest("section").hidden = true; });
+      Promise.all([lapakSiap, modulSiap]).then(([semua, m]) => { const l = lapakBerisi(semua, m); if (l.length) wadah.replaceChildren(pilihLapak(l, m)); else wadah.closest("section").hidden = true; });
       return h("section.bagian.cahaya", { id: "lapak" }, h("div.in", {}, judulBagian(k, "lapak"), wadah));
     },
     modul: () => bagianModul(k),

@@ -121,7 +121,7 @@ export const KONTEN_AWAL = {
     { "judul": "Konsultasi One on one", "isi": "Minta sesi berdua kapan saja kamu butuh teman berpikir. Waktunya disepakati bersama, dan yang dibahas adalah usahamu, bukan materi umum.", "gambar": "obrolan" },
     { "judul": "Diskusi hampir setiap malam", "isi": "Setiap malam ada topik yang dibedah bareng member premium. Kamu juga bisa mengusulkan topik yang ingin dibawakan malam itu.", "gambar": "malam" },
     { "judul": "Harga yang tidak ikut naik", "isi": "Nominal saat pertama kali kamu daftar adalah nominal yang sama setiap kali kamu memperpanjang. Harga baru hanya untuk member baru.", "gambar": "harga" },
-    { "judul": "Lapak per industri", "isi": "Bisnis, trading, akuntansi, IT, dan marketing punya lapaknya masing-masing, lengkap dengan ilmu yang bisa kamu pelajari di dalamnya.", "gambar": "lapak" },
+    { "judul": "Lapak per industri", "isi": "Materi dikelompokkan per industri di lapaknya masing-masing, jadi kamu langsung menuju ilmu yang kamu butuhkan.", "gambar": "lapak" },
     { "judul": "Modul lengkap siap dipelajari", "isi": "Materi disusun bertahap: tulisan, PDF, dan video, dengan quiz di setiap tahap. Langsung terbuka di HP maupun laptop.", "gambar": "buku" },
     { "judul": "Relasi yang sama-sama serius", "isi": "Orang yang ikut membayar biasanya orang yang mau jalan. Di sini kamu bertemu calon partner, pemasok, dan teman diskusi yang berkomitmen.", "gambar": "relasi" }
   ],

@@ -518,7 +518,7 @@ const KELOLA = {
     kecil: b => jam(b.waktu_mulai) + ", " + b.tempat, cap: b => [new Date(b.waktu_mulai) < new Date() ? lencana("biasa", "Sudah lewat") : null, b.untuk === "premium" ? lencanaAkses("premium") : null] },
   pengumuman: { judul: "Pengumuman", ket: "Muncul di dashboard member.", satu: "pengumuman", nama: "judul", urut: q => q.order("dibuat_pada", { ascending: false }),
     bidang: [["judul", "Judul", "wajib"], ["isi", "Isi", "panjang"], ["untuk", "Untuk siapa", UNTUK]], kecil: b => tanggal(b.dibuat_pada), cap: b => b.untuk === "premium" ? lencanaAkses("premium") : lencana("biasa", "Semua member") },
-  data_lapak: { judul: "Lapak industri", ket: "Setiap lapak menjelaskan ilmu yang bisa dipelajari. Modul dikelompokkan ke lapak ini.", satu: "lapak", nama: "nama", kunci: "nama", urut: q => q.order("urutan").order("nama"), geser: true,
+  data_lapak: { judul: "Lapak industri", ket: "Setiap lapak menjelaskan ilmu yang bisa dipelajari. Modul dikelompokkan ke lapak ini. Lapak baru tampil di website setelah ada modul yang berisi materi.", satu: "lapak", nama: "nama", kunci: "nama", urut: q => q.order("urutan").order("nama"), geser: true,
     bidang: [["nama", "Nama lapak, contoh: Hukum", "wajib"], ["ikon", "Gambar kecil", PILIHAN_IKON], ["keterangan", "Kalimat pembuka, contoh: Mencatat uang usaha dengan rapi."], ["dipelajari", "Ilmu yang bisa dipelajari (satu baris satu ilmu)", "panjang"], ["cocok_untuk", "Cocok untuk siapa (satu baris satu)", "panjang"], ["hasil", "Hasil setelah selesai"], ["tampil", "Tampilkan di website", "centang"]],
     kecil: b => b.keterangan || "-", cap: b => lencana(b.tampil ? "hijau" : "menunggu", b.tampil ? "Tampil" : "Disembunyikan") }
 };

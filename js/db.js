@@ -88,6 +88,8 @@ let lapakCache;
 export const lapakSemua = () => lapakCache ||= ambil(db.from("data_lapak").select("*").eq("tampil", true).order("urutan").order("nama")).catch(() => ["Bisnis", "Trading"].map(nama => ({ nama, keterangan: "", dipelajari: "", cocok_untuk: "", hasil: "", ikon: "bintang" })));
 
 /* Modul yang tayang, lengkap dengan daftar judul videonya. Urut per level, jalur, lalu tahap */
+/* Pengunjung hanya melihat lapak yang sudah ada modulnya */
+export const lapakBerisi = (lapak, modul) => lapak.filter(l => modul.some(m => m.jalur === l.nama));
 export async function katalog() {
   const [modul, video, tahap] = await Promise.all([
     ambil(db.from("data_modul").select("*").eq("status", "tayang").order("level").order("jalur").order("tahap").order("urutan").order("judul")),
