@@ -9,7 +9,7 @@ let bersihkan = [];
 kepala("index.html");
 const aman = janji => janji ? janji.catch(() => []) : Promise.resolve([]);
 const modulSiap = aman(db && katalog());
-const lapakSiap = aman(db && lapakSemua()), ebookSiap = aman(db && ambil(db.rpc("lihat_ebook")));
+const lapakSiap = aman(db && lapakSemua());
 const bestSiap = aman(db && ambil(db.from("best_member").select("*").eq("tampil", true).order("urutan").order("dibuat_pada", { ascending: false }).limit(7)));
 const eventSiap = aman(db && ambil(db.from("data_event").select("*").gte("waktu_mulai", new Date(Date.now() - 72e5).toISOString()).order("waktu_mulai").limit(4)));
 
@@ -108,7 +108,7 @@ function render(k) {
     akun: () => bagianAkun(k),
     lapak: () => {
       const wadah = h("div.wadah-lapak");
-      Promise.all([lapakSiap, modulSiap, ebookSiap]).then(([l, m, e]) => { if (l.length) wadah.replaceChildren(pilihLapak(l, m, e)); else wadah.closest("section").hidden = true; });
+      Promise.all([lapakSiap, modulSiap]).then(([l, m]) => { if (l.length) wadah.replaceChildren(pilihLapak(l, m)); else wadah.closest("section").hidden = true; });
       return h("section.bagian.cahaya", { id: "lapak" }, h("div.in", {}, judulBagian(k, "lapak"), wadah));
     },
     modul: () => bagianModul(k),

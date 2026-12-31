@@ -4,7 +4,7 @@ import { $, h, ikon, perBaris, rupiah, paketPremium, LEVEL, transisi } from "./u
 const tenang = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- Lapak: pilih satu, isinya terbuka di bawahnya ---------- */
-export function pilihLapak(daftar, modul, ebook) {
+export function pilihLapak(daftar, modul) {
   let kini = 0;
   const panel = h("div.lapak-panel", { id: "lapak-panel", role: "tabpanel", tabindex: 0 });
   const tab = daftar.map((l, i) => h("button.lapak-tab", { type: "button", role: "tab", id: "lapak-tab-" + i, "aria-controls": "lapak-panel", onclick: () => pilih(i) }, h("span.no", { "aria-hidden": "true" }, String(i + 1).padStart(2, "0")), ikon(l.ikon), h("b", {}, l.nama)));
@@ -13,12 +13,12 @@ export function pilihLapak(daftar, modul, ebook) {
     e.preventDefault(); pilih((kini + arah + daftar.length) % daftar.length); tab[kini].focus();
   } }, tab);
   function isi(i) {
-    const l = daftar[i], m = modul.filter(x => x.jalur === l.nama), e = ebook.filter(x => x.lapak === l.nama), alamat = "modul.html?lapak=" + encodeURIComponent(l.nama);
+    const l = daftar[i], m = modul.filter(x => x.jalur === l.nama), alamat = "modul.html?lapak=" + encodeURIComponent(l.nama);
     return [h("div.lapak-kepala", {}, h("span.lapak-angka", { "aria-hidden": "true" }, String(i + 1).padStart(2, "0")), h("div", {}, h("h3", {}, "Lapak " + l.nama), h("p.redup", {}, l.keterangan)), h("a.btn", { href: alamat }, "Buka lapak")),
       h("div.lapak-kolom", {},
         h("div", {}, h("h4", {}, "Ilmu yang bisa dipelajari"), h("ul.ceklis", {}, perBaris(l.dipelajari).map(x => h("li", {}, x)))),
         h("div", {}, h("h4", {}, "Cocok untuk"), h("ul.titik", {}, perBaris(l.cocok_untuk).map(x => h("li", {}, x)))),
-        h("div", {}, h("h4", {}, "Isi lapaknya"), m.length || e.length ? h("ul.isi-lapak", {}, m.slice(0, 3).map(x => h("li", {}, h("a", { href: "modul.html?m=" + x.id }, ikon("buku"), h("span", {}, x.judul, h("small", {}, LEVEL[x.level] + ", " + x.video.length + " materi"))))), e.slice(0, 2).map(x => h("li", {}, h("a", { href: "modul.html?ebook=" + x.id }, ikon("lapak"), h("span", {}, x.judul, h("small", {}, "E-book")))))) : h("p.redup", {}, "Materinya sedang disiapkan. Sambil menunggu, topik ini sudah bisa kamu bahas di diskusi dan sesi One on one."))),
+        h("div", {}, h("h4", {}, "Isi lapaknya"), m.length ? h("ul.isi-lapak", {}, m.slice(0, 3).map(x => h("li", {}, h("a", { href: "modul.html?m=" + x.id }, ikon("buku"), h("span", {}, x.judul, h("small", {}, LEVEL[x.level] + ", " + x.video.length + " materi")))))) : h("p.redup", {}, "Materinya sedang disiapkan. Sambil menunggu, topik ini sudah bisa kamu bahas di diskusi dan sesi One on one."))),
       l.hasil ? h("p.lapak-hasil", {}, h("span", {}, "Setelah selesai"), h("b", {}, l.hasil)) : null].filter(Boolean);
   }
   function pilih(i, awal) {

@@ -506,18 +506,7 @@ function formTempel(m, jumlah) {
   });
 }
 
-/* ---------- Best Member, Event, Pengumuman, Lapak, E-book: pola yang sama ---------- */
-/* Pilih file untuk e-book. simpan() mengunggah yang baru dan membersihkan yang dibuang */
-function kolomFile(nilai) {
-  let berkas = (nilai || []).map(f => ({ ...f })); const daftar = h("ul.daftar-file"), kabar = h("p.petunjuk.kabar", { role: "status" });
-  const gambar = () => daftar.replaceChildren(...berkas.map((f, i) => h("li", {}, ikonFile(f.asli?.name || f.path), h("input", { value: f.nama, maxlength: 120, "aria-label": "Nama file yang dilihat member", oninput: e => { f.nama = e.target.value; } }), h("small", {}, ukuranFile(f.ukuran)), h("button.tautan.bahaya", { type: "button", "aria-label": "Buang " + f.nama, onclick: () => { berkas.splice(i, 1); gambar(); } }, "Buang"))));
-  gambar();
-  return { el: h("div", {}, h("p.label", {}, "File e-book"), daftar, kotakSeret("Seret PDF e-book ke sini", d => { berkas.push(...d.map(f => ({ nama: f.name, ukuran: f.size, asli: f }))); gambar(); }), kabar), simpan: async () => {
-    const baru = berkas.filter(f => f.asli), jadi = await unggahSemua({ id: "ebook" }, baru.map(f => f.asli), x => { kabar.textContent = x; });
-    const isi = berkas.map(f => { const x = f.asli ? jadi[baru.indexOf(f)] : f; return { nama: f.nama.trim() || x.nama, path: x.path, ukuran: x.ukuran || 0 }; });
-    return { isi, batal: () => hapusMateri(jadi.map(x => x.path)), beres: () => hapusMateri((nilai || []).map(f => f.path).filter(p => !isi.some(f => f.path === p))) };
-  } };
-}
+/* ---------- Best Member, Event, Pengumuman, Lapak: pola yang sama ---------- */
 const isoLokal = t => t ? new Date(new Date(t) - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "";
 const UNTUK = [["semua", "Semua member"], ["premium", "Khusus PREMIUM"]];
 const KELOLA = {
@@ -529,12 +518,9 @@ const KELOLA = {
     kecil: b => jam(b.waktu_mulai) + ", " + b.tempat, cap: b => [new Date(b.waktu_mulai) < new Date() ? lencana("biasa", "Sudah lewat") : null, b.untuk === "premium" ? lencanaAkses("premium") : null] },
   pengumuman: { judul: "Pengumuman", ket: "Muncul di dashboard member.", satu: "pengumuman", nama: "judul", urut: q => q.order("dibuat_pada", { ascending: false }),
     bidang: [["judul", "Judul", "wajib"], ["isi", "Isi", "panjang"], ["untuk", "Untuk siapa", UNTUK]], kecil: b => tanggal(b.dibuat_pada), cap: b => b.untuk === "premium" ? lencanaAkses("premium") : lencana("biasa", "Semua member") },
-  data_lapak: { judul: "Lapak industri", ket: "Setiap lapak menjelaskan ilmu yang bisa dipelajari. Modul dan e-book dikelompokkan ke lapak ini.", satu: "lapak", nama: "nama", kunci: "nama", urut: q => q.order("urutan").order("nama"), geser: true,
+  data_lapak: { judul: "Lapak industri", ket: "Setiap lapak menjelaskan ilmu yang bisa dipelajari. Modul dikelompokkan ke lapak ini.", satu: "lapak", nama: "nama", kunci: "nama", urut: q => q.order("urutan").order("nama"), geser: true,
     bidang: [["nama", "Nama lapak, contoh: Hukum", "wajib"], ["ikon", "Gambar kecil", PILIHAN_IKON], ["keterangan", "Kalimat pembuka, contoh: Mencatat uang usaha dengan rapi."], ["dipelajari", "Ilmu yang bisa dipelajari (satu baris satu ilmu)", "panjang"], ["cocok_untuk", "Cocok untuk siapa (satu baris satu)", "panjang"], ["hasil", "Hasil setelah selesai"], ["tampil", "Tampilkan di website", "centang"]],
-    kecil: b => b.keterangan || "-", cap: b => lencana(b.tampil ? "hijau" : "menunggu", b.tampil ? "Tampil" : "Disembunyikan") },
-  data_ebook: { judul: "E-book", ket: "Rak e-book di halaman Modul. File PDF langsung terbuka di website.", satu: "e-book", nama: "judul", urut: q => q.order("urutan").order("dibuat_pada", { ascending: false }), geser: true,
-    bidang: [["judul", "Judul", "wajib"], ["penulis", "Penulis (opsional)"], ["ringkasan", "Ringkasan (opsional)", "panjang"], ["lapak", "Lapak", () => [["", "Umum"], ...lapak.map(l => [l.nama, l.nama])]], ["akses", "Untuk siapa", [["premium", "Khusus PREMIUM"], ["free", "FREE, semua yang punya akun"]]], ["daftar_file", "File", "file"], ["tautan", "Atau tempel link e-book (opsional)", "tautan"], ["halaman", "Jumlah halaman (opsional)", "angka"], ["foto_sampul", "Sampul (opsional, tegak 3:4)", "gambar"], ["tampil", "Tampilkan di website", "centang"]],
-    cek: d => { if (!d.daftar_file.length && !d.tautan) throw new Error("Taruh file e-booknya, atau tempel link-nya."); }, kecil: b => [b.lapak || "Umum", b.penulis, b.daftar_file.length ? b.daftar_file.length + " file" : b.tautan ? "Link" : "Belum ada file"].filter(Boolean).join(", "), cap: b => [lencanaAkses(b.akses), b.tampil ? null : lencana("menunggu", "Disembunyikan")] }
+    kecil: b => b.keterangan || "-", cap: b => lencana(b.tampil ? "hijau" : "menunggu", b.tampil ? "Tampil" : "Disembunyikan") }
 };
 const ULANG = [["1", "Sekali saja"], ["5", "Setiap malam, 5 hari"], ["7", "Setiap malam, 7 hari"], ["14", "Setiap malam, 14 hari"], ["30", "Setiap malam, 30 hari"]];
 const kelola = tabelNama => async () => {
@@ -542,30 +528,24 @@ const kelola = tabelNama => async () => {
   if (tabelNama === "data_lapak") lapak = d;
   return [judul(K.judul, K.ket, tombol("Tambah " + K.satu, () => formKelola(tabelNama, null, d.length), "kecil")),
     d.length ? h("ul.daftar", {}, d.map((b, i) => h("li", {}, K.geser ? panah(tabelNama, d, i, kunci) : null, tabelNama === "data_lapak" ? ikon(b.ikon) : null, h("div.utama", {}, h("b", {}, b[K.nama]), h("small", {}, K.kecil(b))), K.cap(b), tombol("Ubah", () => formKelola(tabelNama, b)),
-      tombol("Hapus", () => { yakin("Hapus " + K.satu + "?", `"${b[K.nama]}" akan hilang permanen.`, "Hapus", async () => { await ambil(db.from(tabelNama).delete().eq(kunci, b[kunci])); if (b.daftar_file) await hapusMateri(b.daftar_file.map(f => f.path)); toast("Terhapus"); tampil(); }); }, "garis.kecil.bahaya")))) : h("p.redup.hampa", {}, "Belum ada data.")];
+      tombol("Hapus", () => { yakin("Hapus " + K.satu + "?", `"${b[K.nama]}" akan hilang permanen.`, "Hapus", async () => { await ambil(db.from(tabelNama).delete().eq(kunci, b[kunci])); toast("Terhapus"); tampil(); }); }, "garis.kecil.bahaya")))) : h("p.redup.hampa", {}, "Belum ada data.")];
 };
 /* awal = isian yang sudah terisi untuk data baru, misalnya event dari usulan topik */
 function formKelola(tabelNama, b, jumlah = 0, awal = {}) {
   const K = KELOLA[tabelNama], kunci = K.kunci || "id", a = b || awal;
   const isian = K.bidang.map(([k, label, jenis]) => {
-    if (typeof jenis === "function") jenis = jenis();
     if (jenis === "gambar") { const g = kolomGambar(label, a[k]); return [k, g.el, g.nilai]; }
-    if (jenis === "file") { const f = kolomFile(a[k]); return [k, f.el, null, f]; }
     if (jenis === "centang") { const c = centang(label, a[k] ?? true); return [k, c.el, () => c.i.checked]; }
-    if (Array.isArray(jenis)) { const s = pilih(a[k] || jenis[0][0], jenis); return [k, kolom(label, s), () => s.value || (k === "lapak" ? null : "")]; }
+    if (Array.isArray(jenis)) { const s = pilih(a[k] || jenis[0][0], jenis); return [k, kolom(label, s), () => s.value || ""]; }
     const el = jenis === "panjang" ? h("textarea", { maxlength: 1500, value: a[k] || "" }) : h("input", { type: { waktu: "datetime-local", tautan: "url", angka: "number" }[jenis] || "text", min: jenis === "angka" ? 0 : null, maxlength: k === "nama" ? 40 : 200, required: jenis === "wajib" || jenis === "waktu", value: jenis === "waktu" ? isoLokal(a[k]) : a[k] ?? (k === "tempat" ? "Discord CBN" : "") });
     return [k, kolom(label, el), () => jenis === "waktu" ? new Date(el.value).toISOString() : jenis === "angka" ? Math.round(+el.value) || 0 : el.value.trim()];
   });
   const ulang = tabelNama === "data_event" && !b ? pilih("1", ULANG) : null;
   dialog((b ? "Ubah " : "Tambah ") + K.satu, [...isian.map(x => x[1]), ulang ? kolom("Ulangi", ulang, "Untuk diskusi malam rutin. Jamnya sama setiap hari, dan tiap malam bisa diubah sendiri nanti.") : null], "Simpan", async () => {
-    const data = Object.fromEntries(isian.filter(x => x[2]).map(([k, , nilai]) => [k, nilai()])), file = isian.find(x => x[3]), naik = file && await file[3].simpan();
-    if (naik) data[file[0]] = naik.isi;
-    try {
-      K.cek?.(data);
-      const baris = K.geser ? { ...data, urutan: jumlah + 1 } : data;
-      await ambil(b ? db.from(tabelNama).update(data).eq(kunci, b[kunci]) : db.from(tabelNama).insert(ulang ? Array.from({ length: +ulang.value }, (_, i) => { const w = new Date(data.waktu_mulai); w.setDate(w.getDate() + i); return { ...data, waktu_mulai: w.toISOString() }; }) : baris));
-    } catch (e) { await naik?.batal(); throw e; }
-    await naik?.beres(); if (tabelNama === "data_lapak") await muatLapak();
+    const data = Object.fromEntries(isian.map(([k, , nilai]) => [k, nilai()]));
+    const baris = K.geser ? { ...data, urutan: jumlah + 1 } : data;
+    await ambil(b ? db.from(tabelNama).update(data).eq(kunci, b[kunci]) : db.from(tabelNama).insert(ulang ? Array.from({ length: +ulang.value }, (_, i) => { const w = new Date(data.waktu_mulai); w.setDate(w.getDate() + i); return { ...data, waktu_mulai: w.toISOString() }; }) : baris));
+    if (tabelNama === "data_lapak") await muatLapak();
     toast(K.judul + " tersimpan"); tampil();
   });
 }
@@ -711,7 +691,7 @@ async function pasangKode() {
 }
 
 /* ---------- Kerangka ---------- */
-const TAB = { ringkasan: ["Ringkasan", ringkasan], order: ["Order BTI", pesanan], permintaan: ["Permintaan", permintaan], member: ["Data member", member], modul: ["Modul & video", modul], ebook: ["E-book", kelola("data_ebook")], lapak: ["Lapak industri", kelola("data_lapak")], event: ["Event", kelola("data_event")], pengumuman: ["Pengumuman", kelola("pengumuman")], best: ["Best Member", kelola("best_member")], web: ["Isi website", web], kode: ["Kode referral", kode], keamanan: ["Keamanan", keamanan] };
+const TAB = { ringkasan: ["Ringkasan", ringkasan], order: ["Order BTI", pesanan], permintaan: ["Permintaan", permintaan], member: ["Data member", member], modul: ["Modul & video", modul], lapak: ["Lapak industri", kelola("data_lapak")], event: ["Event", kelola("data_event")], pengumuman: ["Pengumuman", kelola("pengumuman")], best: ["Best Member", kelola("best_member")], web: ["Isi website", web], kode: ["Kode referral", kode], keamanan: ["Keamanan", keamanan] };
 const GRUP = { ringkasan: "Setiap hari", modul: "Materi", event: "Kabar", web: "Pengaturan" };
 const muatLapak = async () => { lapak = await ambil(db.from("data_lapak").select("*").order("urutan").order("nama")); };
 const samping = h("nav.samping", { "aria-label": "Menu admin" });

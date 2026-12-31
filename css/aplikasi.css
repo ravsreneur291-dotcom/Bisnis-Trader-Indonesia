@@ -534,11 +534,6 @@ dialog .seret { padding: 20px 14px; }
 
 /* ---------- Ruang belajar: pilih lapak, lalu ikuti tahapnya ---------- */
 .kepala-katalog { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px 30px; margin-bottom: 26px; }
-.dua-tab { display: flex; gap: 4px; padding: 5px; border: 1px solid var(--garis); border-radius: 15px; background: var(--muka); }
-.dua-tab a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border-radius: 11px; font-weight: 640; text-decoration: none; color: #c3c9ce; transition: background .25s, color .25s; }
-.dua-tab a:hover { color: #fff; }
-.dua-tab a span { font-size: 14px; font-weight: 500; opacity: .7; }
-.dua-tab a[data-kini] { background: var(--logam); color: #0b0d0e; }
 .halaman > .lanjutkan { margin-bottom: 26px; }
 .pilih-lapak { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 1fr); gap: 10px; margin-bottom: 22px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
 .pilih-lapak button { display: flex; align-items: center; gap: 13px; min-height: 68px; padding: 10px 16px; border: 1px solid var(--garis); border-radius: 16px; background: var(--muka); text-align: left; line-height: 1.25; scroll-snap-align: center; transition: background .25s, border-color .25s; }
@@ -583,20 +578,6 @@ dialog .seret { padding: 20px 14px; }
 .segera h3 { font-size: 23px; }
 .anak-judul { font-size: 24px; margin: 14px 0 18px; }
 
-/* E-book */
-.rak-buku { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 26px 22px; margin-top: 18px; }
-.buku { display: grid; gap: 14px; text-decoration: none; border-radius: 10px; }
-.buku h3 { margin-top: 8px; font-size: 18px; }
-.sampul-buku { position: relative; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 5px 12px 12px 5px; background: linear-gradient(90deg, rgb(0 0 0 / .4) 0 7px, rgb(255 255 255 / .12) 7px 9px, transparent 9px), radial-gradient(90% 70% at 100% 0, #59626a, #1b1f22 70%); box-shadow: 0 16px 34px rgb(0 0 0 / .5); transition: transform .45s var(--gerak); }
-.buku:hover .sampul-buku { transform: translateY(-6px) rotate(-1deg); }
-div.sampul-buku { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; padding: 9% 9% 9% 14%; color: #eef0f1; line-height: 1.2; }
-div.sampul-buku span, div.sampul-buku small { font-size: max(12px, 6cqw); opacity: .8; }
-div.sampul-buku b { font-size: max(15px, 10.5cqw); font-weight: 720; font-stretch: 112%; overflow-wrap: anywhere; }
-.baca-buku { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: clamp(26px, 4vw, 54px); align-items: start; }
-.info-buku { display: grid; gap: 22px; }
-.info-buku h1 { margin: 14px 0 6px; font-size: 28px; }
-.info-buku .tulisan { margin-top: 14px; font-size: 16px; }
-
 /* Ruang satu modul */
 .jejak { display: flex; flex-wrap: wrap; gap: 4px 0; margin-bottom: 18px; font-size: 15px; color: var(--redup); }
 .jejak a { text-decoration: none; }
@@ -606,8 +587,6 @@ div.sampul-buku b { font-size: max(15px, 10.5cqw); font-weight: 720; font-stretc
 .judul-laci { display: block; margin-bottom: 4px; font-size: 19px; }
 .laci > .tutup, .bar-belajar, .tabir { display: none; }
 @media (max-width: 960px) {
-  .baca-buku { grid-template-columns: minmax(0, 1fr); }
-  .info-buku { grid-template-columns: 120px 1fr; }
   .halaman-ruang { padding-bottom: 150px; }
   .ruang .laci { position: fixed; z-index: 40; inset: auto 0 0; max-height: 78dvh; padding: 22px 16px calc(22px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; border-color: rgb(255 255 255 / .22); box-shadow: 0 -30px 80px rgb(0 0 0 / .7); visibility: hidden; transform: translateY(105%); transition: transform .4s var(--gerak), visibility .4s; }
   .ruang .laci.buka { visibility: visible; transform: none; }
@@ -623,8 +602,6 @@ div.sampul-buku b { font-size: max(15px, 10.5cqw); font-weight: 720; font-stretc
 }
 @media (max-width: 600px) {
   .kepala-katalog { gap: 14px; }
-  .dua-tab { width: 100%; }
-  .dua-tab a { flex: 1; justify-content: center; }
   .pilih-lapak { grid-auto-columns: max-content; gap: 8px; margin-inline: calc(var(--tepi) * -1); padding-inline: var(--tepi); }
   .pilih-lapak button { min-height: 54px; padding: 7px 15px 7px 12px; gap: 10px; }
   .alat-saring input { flex: 1 1 100%; order: -1; }
@@ -638,9 +615,6 @@ div.sampul-buku b { font-size: max(15px, 10.5cqw); font-weight: 720; font-stretc
   .simpul { width: 34px; height: 34px; font-size: 15px; }
   .simpul .ikon svg { width: 16px; }
   .kartu-tahap { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
-  .rak-buku { grid-template-columns: 1fr 1fr; gap: 22px 14px; }
-  .info-buku { grid-template-columns: 96px 1fr; gap: 16px; }
-  .info-buku h1 { font-size: 23px; }
 }
 
 /* Kata sandi baru */

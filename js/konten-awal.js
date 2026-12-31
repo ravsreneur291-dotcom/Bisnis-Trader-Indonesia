@@ -113,8 +113,8 @@ export const KONTEN_AWAL = {
     ]
   },
   "isi_paket": {
-    "free": "Akses server Discord komunitas\nSemua pelajaran dan e-book berlabel FREE\nDashboard dan kartu member",
-    "premium": "Semua modul di semua level\nSemua e-book di setiap lapak\nMinta sesi One on one\nDiskusi premium hampir setiap malam\nHarga perpanjangan tidak ikut naik",
+    "free": "Akses server Discord komunitas\nSemua pelajaran berlabel FREE\nDashboard dan kartu member",
+    "premium": "Semua modul di setiap lapak dan level\nMinta sesi One on one\nDiskusi premium hampir setiap malam\nHarga perpanjangan tidak ikut naik",
     "catatan": "Harga pertamamu dikunci untuk semua perpanjangan, selama langgananmu tidak terputus lebih dari 7 hari."
   },
   "benefit": [
@@ -122,7 +122,7 @@ export const KONTEN_AWAL = {
     { "judul": "Diskusi hampir setiap malam", "isi": "Setiap malam ada topik yang dibedah bareng member premium. Kamu juga bisa mengusulkan topik yang ingin dibawakan malam itu.", "gambar": "malam" },
     { "judul": "Harga yang tidak ikut naik", "isi": "Nominal saat pertama kali kamu daftar adalah nominal yang sama setiap kali kamu memperpanjang. Harga baru hanya untuk member baru.", "gambar": "harga" },
     { "judul": "Lapak per industri", "isi": "Bisnis, trading, akuntansi, IT, dan marketing punya lapaknya masing-masing, lengkap dengan ilmu yang bisa kamu pelajari di dalamnya.", "gambar": "lapak" },
-    { "judul": "Modul dan e-book siap pelajari", "isi": "Materi disusun bertahap dengan quiz di setiap tahap, ditambah rak e-book yang langsung terbuka di HP maupun laptop.", "gambar": "buku" },
+    { "judul": "Modul lengkap siap dipelajari", "isi": "Materi disusun bertahap: tulisan, PDF, dan video, dengan quiz di setiap tahap. Langsung terbuka di HP maupun laptop.", "gambar": "buku" },
     { "judul": "Relasi yang sama-sama serius", "isi": "Orang yang ikut membayar biasanya orang yang mau jalan. Di sini kamu bertemu calon partner, pemasok, dan teman diskusi yang berkomitmen.", "gambar": "relasi" }
   ],
   "konsultasi": {
@@ -135,7 +135,6 @@ export const KONTEN_AWAL = {
   "bandingan": [
     { "hal": "Server Discord komunitas", "free": "ya", "premium": "ya" },
     { "hal": "Modul dan quiz", "free": "Yang berlabel FREE", "premium": "Semua level" },
-    { "hal": "E-book", "free": "Yang berlabel FREE", "premium": "Semua judul" },
     { "hal": "Konsultasi One on one", "free": "tidak", "premium": "Sesuai kesepakatan" },
     { "hal": "Diskusi premium malam hari", "free": "tidak", "premium": "Hampir setiap malam" },
     { "hal": "Usul topik diskusi", "free": "tidak", "premium": "ya" },
@@ -225,7 +224,7 @@ export const KONTEN_AWAL = {
     "wa_1": "6289665933393",
     "wa_2": "6288906204784",
     "discord_admin": "ravaanel_56385",
-    "discord_undangan": "https://discord.gg/Ur8YhBqTtK"
+    "discord_undangan": "https://discord.gg/NtZYuptvXx"
   },
   "kutipan": [
     {

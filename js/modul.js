@@ -29,12 +29,12 @@ function berikutnya(daftar, lapakKini) {
 
 /* ---------- Halaman Modul: pilih lapak, lalu ikuti tahapnya dari atas ke bawah ---------- */
 async function halamanKatalog() {
-  const [daftar, lapak, buku] = await Promise.all([katalog(), lapakSemua(), ambil(db.rpc("lihat_ebook")).catch(() => [])]);
+  const [daftar, lapak] = await Promise.all([katalog(), lapakSemua()]);
   const minta = new URLSearchParams(location.search).get("lapak"), ada = n => lapak.some(l => l.nama === n), jumlah = n => daftar.filter(m => m.jalur === n).length;
   let lapakKini = [minta, ingat.baca("bti-lapak"), aku?.minat].find(ada) || lapak.find(l => jumlah(l.nama))?.nama || lapak[0]?.nama;
   if (!minta && !jumlah(lapakKini)) lapakKini = lapak.find(l => jumlah(l.nama))?.nama || lapakKini;
   let akses = "";
-  const isi = h("div.isi-katalog", { "aria-live": "polite" }), cari = h("input", { type: "search", placeholder: "Cari modul, pelajaran, atau e-book", "aria-label": "Cari" });
+  const isi = h("div.isi-katalog", { "aria-live": "polite" }), cari = h("input", { type: "search", placeholder: "Cari modul atau pelajaran", "aria-label": "Cari" });
 
   /* Satu modul = satu baris. Tombolnya selalu menjawab "sekarang harus apa" */
   const barisModul = (m, pakaiLapak) => {
@@ -46,11 +46,10 @@ async function halamanKatalog() {
         halang ? h("p.alasan", {}, "Terkunci. Selesaikan dulu: " + halang.judul) : m.lulus ? h("p.lulusnya", {}, m.nilai === null ? "Selesai" : "Lulus, nilai " + m.nilai) : n ? h("div.maju", {}, h("div.lajur", {}, h("i", { style: `width:${persen(n, m.video.length)}%` })), h("span", {}, n + " dari " + m.video.length)) : null),
         h("span.btn.kecil" + (halang || m.lulus ? ".garis" : ""), { "aria-hidden": "true" }, halang ? "Lihat" : m.lulus ? "Ulangi" : n ? "Lanjut" : "Mulai")));
   };
-  const kartuBuku = b => h("li", {}, h("a.buku.sorot", { href: "modul.html?ebook=" + b.id }, sampulBuku(b), h("div", {}, h("div.baris", {}, lencanaAkses(b.akses)), h("h3", {}, b.judul), h("small.redup", {}, [b.lapak || b.penulis, b.halaman ? b.halaman + " halaman" : "", b.siap ? "" : "segera hadir"].filter(Boolean).join(", ")))));
 
   function gambarHasil(q) {
-    const m = daftar.filter(m => (!akses || m.video.some(v => v.akses === akses)) && [m.judul, m.ringkasan, m.jalur, ...m.video.map(v => v.judul)].join(" ").toLowerCase().includes(q)), b = buku.filter(b => (!akses || b.akses === akses) && [b.judul, b.penulis, b.ringkasan, b.lapak].join(" ").toLowerCase().includes(q));
-    isi.replaceChildren(h("h2.anak-judul", {}, m.length + b.length ? `${m.length + b.length} hasil untuk "${cari.value.trim()}"` : "Tidak ada yang cocok"), m.length ? h("ol.jalan-tahap", {}, m.map(x => barisModul(x, true))) : "", b.length ? h("ul.rak-buku", {}, b.map(kartuBuku)) : "", m.length + b.length ? "" : h("p.redup", {}, "Coba kata lain, atau hapus saringannya."));
+    const m = daftar.filter(m => (!akses || m.video.some(v => v.akses === akses)) && [m.judul, m.ringkasan, m.jalur, ...m.video.map(v => v.judul)].join(" ").toLowerCase().includes(q));
+    isi.replaceChildren(h("h2.anak-judul", {}, m.length ? `${m.length} hasil untuk "${cari.value.trim()}"` : "Tidak ada yang cocok"), m.length ? h("ol.jalan-tahap", {}, m.map(x => barisModul(x, true))) : "", m.length ? "" : h("p.redup", {}, "Coba kata lain, atau hapus saringannya."));
   }
   function gambarModul() {
     const l = lapak.find(x => x.nama === lapakKini), semua = daftar.filter(m => m.jalur === lapakKini), pakai = semua.filter(m => !akses || m.video.some(v => v.akses === akses)), v = semua.flatMap(m => m.video), n = v.filter(x => selesai.has(x.id)).length;
@@ -58,52 +57,27 @@ async function halamanKatalog() {
     isi.replaceChildren(h("section.kepala-lapak", {}, ikon(l.ikon, "ikon-besar"), h("div", {}, h("h2", {}, "Lapak " + l.nama), h("p.redup", {}, l.keterangan)), aku && v.length ? h("div.capaian", {}, h("span", {}, h("b", {}, persen(n, v.length) + "%"), ` ${n} dari ${v.length} selesai`), h("div.lajur", {}, h("i", { style: `width:${persen(n, v.length)}%` }))) : ""),
       ...(semua.length ? [1, 2, 3].map(lv => { const d = pakai.filter(m => m.level === lv); return d.length ? h("section.level", { id: "level-" + lv }, h("div.kepala-level", {}, h("span.angka-level", { "aria-hidden": "true" }, lv), h("div", {}, h("h3", {}, namaLevel(lv)), h("p.redup", {}, KET_LEVEL[lv]))), h("ol.jalan-tahap", {}, d.map(m => barisModul(m)))) : ""; })
         : [h("section.kartu.segera", {}, h("h3", {}, "Modulnya sedang disiapkan"), h("p.redup", {}, "Ini ilmu yang akan ada di lapak " + l.nama + ":"), h("ul.ceklis", {}, perBaris(l.dipelajari).map(x => h("li", {}, x))), h("p.redup", {}, aku?.premium ? "Mau membahasnya lebih dulu?" : "Member PREMIUM sudah bisa membahas topik ini lewat diskusi malam dan One on one."), h("a.btn.garis.kecil", { href: aku?.premium ? "akun.html#bimbingan" : "index.html#benefit" }, aku?.premium ? "Minta sesi One on one" : "Lihat benefit premium"))]),
-      semua.length && !pakai.length ? h("p.redup.hampa", {}, "Tidak ada modul " + akses.toUpperCase() + " di lapak ini.") : "",
-      (() => { const b = buku.filter(x => x.lapak === lapakKini); return b.length ? h("section.level", {}, h("div.judul-kartu", {}, h("h3", {}, "E-book lapak " + lapakKini), h("a", { href: "#ebook" }, "Semua e-book")), h("ul.rak-buku", {}, b.slice(0, 4).map(kartuBuku))) : ""; })());
+      semua.length && !pakai.length ? h("p.redup.hampa", {}, "Tidak ada modul " + akses.toUpperCase() + " di lapak ini.") : ""
+    );
   }
-  function gambarBuku() {
-    const d = buku.filter(b => !akses || b.akses === akses);
-    isi.replaceChildren(d.length ? h("ul.rak-buku", {}, d.map(b => kartuBuku(b))) : h("div.kartu.segera", {}, ikon("buku", "ikon-besar"), h("h3", {}, buku.length ? "Tidak ada e-book " + akses.toUpperCase() : "E-book pertama sedang disiapkan"), h("p.redup", {}, buku.length ? "Coba saringan lain." : "Begitu terbit, kamu dapat kabar di lonceng notifikasi."), h("a.btn.garis.kecil", { href: "#modul" }, "Belajar dari modul dulu")));
-  }
-  const rakBuku = () => location.hash === "#ebook";
-  const gambar = () => { const q = cari.value.trim().toLowerCase(), b = rakBuku(); chip.hidden = b || !!q; tab.forEach((t, i) => t.toggleAttribute("data-kini", !!i === b)); lanjutEl.hidden = b || !!q; q ? gambarHasil(q) : b ? gambarBuku() : gambarModul(); munculkan(isi); };
+  const gambar = () => { const q = cari.value.trim().toLowerCase(); chip.hidden = lanjutEl.hidden = !!q; q ? gambarHasil(q) : gambarModul(); munculkan(isi); };
 
   const chip = h("div.pilih-lapak", { role: "group", "aria-label": "Pilih lapak" }, lapak.map(l => h("button", { type: "button", "aria-pressed": String(l.nama === lapakKini), onclick: e => {
     lapakKini = l.nama; ingat.tulis("bti-lapak", l.nama); history.replaceState(null, "", "modul.html?lapak=" + encodeURIComponent(l.nama));
     chip.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
     e.currentTarget.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); transisi(gambar);
   } }, ikon(l.ikon), h("span", {}, h("b", {}, l.nama), h("small", {}, jumlah(l.nama) ? jumlah(l.nama) + " modul" : "Segera"))) ));
-  const tab = [["#modul", "Modul", daftar.length], ["#ebook", "E-book", buku.length]].map(([u, t, n]) => h("a", { href: u }, t, h("span", {}, n)));
   const saring = h("div.pil", { role: "group", "aria-label": "Saring akses" }, [["", "Semua"], ["free", "FREE"], ["premium", "PREMIUM"]].map(([v, t]) => h("button", { type: "button", "aria-pressed": String(!v), onclick: e => { akses = v; saring.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); transisi(gambar); } }, t)));
   const nx = aku && berikutnya(daftar, lapakKini), mulai = nx && !selesai.size;
   const lanjutEl = nx ? h("a.lanjutkan.sorot", { href: `modul.html?m=${nx.m.id}&p=${nx.id}` }, h("span.putar", { "aria-hidden": "true" }), h("div", {}, h("small", {}, mulai ? "Mulai dari sini" : "Lanjutkan belajar"), h("b", {}, nx.judul), h("span.redup", {}, `${nx.m.judul}, lapak ${nx.m.jalur}`)), h("span.btn.kecil", {}, mulai ? "Mulai" : "Lanjut"))
     : aku ? h("div") : h("div.lanjutkan", {}, h("div", {}, h("b", {}, "Mulai belajar gratis"), h("span.redup", {}, "Buat akun untuk menyimpan progres dan membuka materi FREE.")), h("a.btn.kecil", { href: "masuk.html#daftar" }, "Sign up gratis"));
   cari.oninput = gambar;
-  utama.replaceChildren(h("div.in.halaman", {}, h("div.kepala-katalog", {}, h("h1", {}, "Ruang ", h("span.terang", {}, "belajar")), h("nav.dua-tab", { "aria-label": "Jenis materi" }, tab)),
-    aku?.admin ? h("div.baris.alat-admin", {}, h("a.btn.kecil", { href: "admin.html#modul" }, "+ Tambah modul & materi"), h("a.btn.garis.kecil", { href: "admin.html#ebook" }, "+ Tambah e-book")) : null,
+  utama.replaceChildren(h("div.in.halaman", {}, h("div.kepala-katalog", {}, h("h1", {}, "Ruang ", h("span.terang", {}, "belajar"))),
+    aku?.admin ? h("div.baris.alat-admin", {}, h("a.btn.kecil", { href: "admin.html#modul" }, "+ Tambah modul & materi")) : null,
     lanjutEl, chip, h("div.alat-saring", {}, saring, cari), isi));
   gambar();
   $("[aria-pressed=true]", chip)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
-  addEventListener("hashchange", () => { if (["#ebook", "#modul"].includes(location.hash)) { cari.value = ""; transisi(gambar); } });
   if (/^#level-[123]$/.test(location.hash)) $(location.hash)?.scrollIntoView({ behavior: "instant" });
-}
-
-/* ---------- E-book ---------- */
-function sampulBuku(b) {
-  if (amanUrl(b.foto_sampul)) return h("img.sampul-buku", { src: b.foto_sampul, alt: "", loading: "lazy" });
-  return h("div.sampul-buku", { "aria-hidden": "true" }, h("span", {}, b.lapak || "E-book"), h("b", {}, b.judul), h("small", {}, b.penulis || "CBN"));
-}
-async function bacaBuku(id) {
-  const daftar = await ambil(db.rpc("lihat_ebook")), b = daftar.find(x => x.id === id), kembali = h("a.kembali", { href: "modul.html#ebook" }, "Semua e-book");
-  if (!b) return utama.replaceChildren(kosong("E-book tidak ditemukan", "Mungkin sudah dipindah.", h("a.btn", { href: "modul.html#ebook" }, "Semua e-book")));
-  document.title = b.judul + " | CBN";
-  const badan = h("div.isi-buku"), info = h("aside.info-buku", {}, sampulBuku(b), h("div", {}, h("div.baris", {}, lencanaAkses(b.akses), b.lapak ? lencana("biasa", "Lapak " + b.lapak) : null), h("h1", {}, b.judul), h("p.redup", {}, [b.penulis, b.halaman ? b.halaman + " halaman" : ""].filter(Boolean).join(", ")), b.ringkasan ? h("div.tulisan", {}, tulisan(b.ringkasan)) : null));
-  utama.replaceChildren(h("div.in.halaman", {}, kembali, h("div.baca-buku", {}, info, badan)));
-  const ke = "masuk.html?ke=" + encodeURIComponent("modul.html?ebook=" + id);
-  if (!bisaBuka(b) || !aku) return badan.append(h("section.kartu.segera", {}, ikon("kunci", "ikon-besar"), h("h2", {}, b.akses === "free" ? "Log in untuk membaca" : "Khusus member PREMIUM"), h("p.redup", {}, b.akses === "free" ? "E-book ini FREE. Kamu hanya perlu akun CBN." : "Aktifkan PREMIUM untuk membuka semua e-book, semua modul, dan sesi One on one."), h("div.baris", {}, aku ? h("a.btn", { href: "akun.html#membership" }, "Upgrade ke PREMIUM") : [h("a.btn", { href: ke }, "Log in"), h("a.btn.garis", { href: ke + "#daftar" }, "Sign up gratis")])));
-  const c = await ambil(db.from("data_ebook").select("tautan,daftar_file").eq("id", id).maybeSingle());
-  badan.replaceChildren(...[c?.daftar_file.length ? tampilFile(c.daftar_file) : null, amanUrl(c?.tautan) ? h("a.btn", { href: c.tautan, target: "_blank", rel: "noopener noreferrer" }, "Buka e-book") : null].filter(Boolean));
-  if (!badan.childNodes.length) badan.append(h("p.redup.hampa", {}, "E-book ini sedang disiapkan."));
 }
 
 /* ---------- Ruang belajar ---------- */
@@ -220,8 +194,8 @@ async function ruang(id) {
     if (aku) selesai = new Set((await ambilSemua(() => db.from("progres_belajar").select("video_id").eq("member_id", aku.id).order("video_id"))).map(x => x.video_id));
     await kontenSiap; // nama level bisa diganti admin
     if (aku?.tanpaNomor) return mintaNomor(utama, aku, () => location.reload());
-    const q = new URLSearchParams(location.search), id = q.get("m"), buku = q.get("ebook");
-    if ((id || buku) && !/^[\da-f-]{36}$/i.test(id || buku)) return location.replace("modul.html");
-    await (buku ? bacaBuku(buku) : id ? ruang(id) : halamanKatalog());
+    const q = new URLSearchParams(location.search), id = q.get("m");
+    if (id && !/^[\da-f-]{36}$/i.test(id)) return location.replace("modul.html");
+    await (id ? ruang(id) : halamanKatalog());
   } catch (e) { utama.replaceChildren(kosong("Belum bisa memuat modul", e.message, h("button.btn", { onclick: () => location.reload() }, "Coba lagi"))); }
 })();
